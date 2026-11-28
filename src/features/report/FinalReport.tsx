@@ -930,9 +930,8 @@ function PlanSection({ plan }: { plan: PlanItem[] }) {
         <>
           <p className="sub">이번 기록에서 효과가 가장 클 {plan.length === 1 ? '한 가지' : '두 가지'}를 골랐어요.</p>
           <div className="acts">
-            {plan.map((p, i) => (
+            {plan.map((p) => (
               <article key={p.title} className="act">
-                <span className="ord">{i ? '둘' : '하나'}</span>
                 <h3>{p.title}</h3>
                 <p className="ev">{p.why}</p>
                 <p className="how">{p.how}</p>

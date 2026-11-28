@@ -13,6 +13,7 @@ import { saveStage2Voice } from '@/features/report/stageDetails';
 import { useLiveFaceSession, type ExpressionThresholds } from './useLiveFaceSession';
 import { useDebugRecorder } from './useDebugRecorder';
 import { useRingtone } from './useRingtone';
+import { useMicLevel } from '@/features/voice/useMicLevel';
 
 // 예전엔 통화 연결 직후 2초 동안 오른쪽에 내 화면을 작게 띄웠는데(경량 웹), 2026-11 사용자 요청으로 뺐다 —
 // 통화 중에는 내 얼굴을 보이지 않는다(시선이 내 얼굴로 가지 않게).
@@ -193,6 +194,33 @@ export function HaruCallView({
   // 전화 오는 화면에서 부드러운 벨소리(응답·거절하면 멈춤)
   useRingtone(mode === 'ring');
   const cameraOn = s.phase !== 'idle' && s.phase !== 'loading' && s.phase !== 'error';
+
+  // 대기실에서만 마이크를 미리 켜서 소리가 들어오는지 보여 준다(통화가 시작되면 끈다 — 대답 녹음은 따로 연다)
+  const [micStream, setMicStream] = useState<MediaStream | null>(null);
+  const [micState, setMicState] = useState<'wait' | 'ok' | 'error'>('wait');
+  const inPrep = mode === 'prep';
+  useEffect(() => {
+    if (!inPrep) return;
+    let alive = true;
+    let opened: MediaStream | null = null;
+    navigator.mediaDevices
+      ?.getUserMedia({ audio: true })
+      .then((st) => {
+        if (!alive) return st.getTracks().forEach((t) => t.stop());
+        opened = st;
+        setMicStream(st);
+      })
+      .catch(() => alive && setMicState('error'));
+    return () => {
+      alive = false;
+      opened?.getTracks().forEach((t) => t.stop());
+      setMicStream(null);
+    };
+  }, [inPrep]);
+  const micLevel = useMicLevel(micStream);
+  useEffect(() => {
+    if (micLevel >= 0.15) setMicState('ok');
+  }, [micLevel]);
   const calibLeft = Math.max(0, s.calibrationSec - s.calibrationElapsedSec);
 
   // 통화 중 얼굴이 2초 넘게 안 잡히면 알림(내 얼굴은 안 보여 주므로 스스로 알 방법이 이것뿐 — 얼굴이 안 잡힌 순간은 시선 회피로 계산됨)
@@ -208,7 +236,7 @@ export function HaruCallView({
   }, [watchingFace, s.faceDetected]);
 
   return (
-    <Stack gap={35}>
+    <Stack gap={20}>
       {debug && (
         <div className="rb-debugrec" role="status">
           <b>정확도 기록 중</b> · {rec.count}장면{rec.recording ? ' · 영상 녹화 중' : ''}
@@ -224,7 +252,7 @@ export function HaruCallView({
           <h2 className="rb-call__title">
             하루와 <span style={{ color: 'var(--rb-primary)' }}>영상 통화</span>를 준비해요
           </h2>
-          <Text fz={16} c="var(--rb-ink-soft)" mt={15}>
+          <Text fz={16} c="var(--rb-ink-soft)" mt={8}>
             통화가 시작되면 내 화면은 사라지고 하루만 보여요.
           </Text>
         </div>
@@ -241,7 +269,7 @@ export function HaruCallView({
             {mode === 'prep' && (
               <>
                 <TileTag top>
-                  <span className="rb-call__dot" /> 기다리고 있어요
+                  <span className="rb-call__dot" /> 연결 전
                 </TileTag>
                 <TileTag>하루</TileTag>
               </>
@@ -254,7 +282,7 @@ export function HaruCallView({
                     '통화 종료'
                   ) : (
                     <>
-                      <span className="rb-call__dot" /> 통화 중 · {mmss(s.recordingElapsedSec)}
+                      <span className="rb-call__dot" /> {mmss(s.recordingElapsedSec)}
                     </>
                   )}
                 </TileTag>
@@ -348,16 +376,6 @@ export function HaruCallView({
           <video ref={videoRef} muted playsInline style={{ opacity: cameraOn ? 1 : 0 }} />
           {mode === 'prep' && (
             <>
-              <TileTag top>
-                <span className="rb-call__dot" data-off={!cameraOn || !s.faceDetected || undefined} />{' '}
-                {s.phase === 'error'
-                  ? '카메라를 켤 수 없어요'
-                  : !cameraOn
-                    ? '카메라를 켜고 있어요'
-                    : s.faceDetected
-                      ? '얼굴이 잘 보여요'
-                      : '얼굴이 안 보여요'}
-              </TileTag>
               {!cameraOn && (
                 <span className="rb-call__center">
                   {s.phase === 'error' ? s.errorMessage || '브라우저에서 카메라 권한을 확인해 주세요' : '카메라를 켜고 있어요'}
@@ -370,27 +388,38 @@ export function HaruCallView({
       </div>
 
       {mode === 'prep' && (
-        <Stack gap={14} align="center">
-          <div style={{ textAlign: 'center' }}>
-            <Text fz={16} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              <EyeIcon />
-              <b>말하는 동안에는 하루를 바라봐 주세요</b>
-            </Text>
-            <Text fz={14} c="var(--rb-ink-soft)" mt={4}>
-              그 밖에는 편하게 봐도 돼요
-            </Text>
-          </div>
-          {/* 휴대폰 영상 통화처럼 동그란 초록 전화 버튼 — 통화 화면의 빨간 끊기 버튼과 짝 */}
-          <button type="button" className="rb-call__dial" disabled={s.phase !== 'camera'} onClick={startCall}>
-            <span className="rb-call__dial-btn" aria-hidden>
-              <PhoneIcon />
+        // 두 칸 아래 한 줄: 왼쪽 바라볼 곳 안내, 오른쪽 그만하기·통화 시작(두 칸의 양 끝에 맞춘다)
+        <>
+        {/* 칸마다 바로 밑에 그 칸 이야기: 하루 칸 밑 = 하루를 어떻게 볼지, 내 칸 밑 = 카메라·마이크 상태 */}
+        <div className="rb-call__under">
+          <p className="rb-call__look">
+            <EyeIcon />
+            <b>말하는 동안에는 하루를 바라봐 주세요</b>
+            <span>· 그 밖에는 편하게 봐도 돼요</span>
+          </p>
+          <p className="rb-call__checks">
+            <span>
+              <span className="rb-call__dot" data-off={!cameraOn || !s.faceDetected || undefined} />
+              <b>카메라</b>{' '}
+              {s.phase === 'error' ? '켤 수 없어요' : !cameraOn ? '켜고 있어요' : s.faceDetected ? '얼굴이 잘 보여요' : '얼굴이 안 보여요'}
             </span>
-            <span className="rb-call__dial-label">{s.phase === 'camera' ? '통화 시작하기' : '카메라를 켜고 있어요'}</span>
-          </button>
-          <button type="button" onClick={() => navigate('/dashboard')} style={linkStyle}>
-            오늘은 여기까지 할게요
-          </button>
-        </Stack>
+            <span>
+              <span className="rb-call__dot" data-off={micState !== 'ok' || undefined} />
+              <b>마이크</b> {micState === 'ok' ? '잘 들려요' : micState === 'error' ? '쓸 수 없어요' : '소리를 기다리고 있어요'}
+            </span>
+          </p>
+        </div>
+        <div className="rb-call__startbar">
+          <Group gap={20}>
+            <button type="button" onClick={() => navigate('/dashboard')} style={linkStyle}>
+              오늘은 여기까지 할게요
+            </button>
+            <Button radius="md" size="lg" disabled={s.phase !== 'camera'} onClick={startCall}>
+              {s.phase === 'camera' ? '통화 시작하기' : '카메라를 켜고 있어요'}
+            </Button>
+          </Group>
+        </div>
+        </>
       )}
 
       {mode === 'calib' && s.phase === 'ready' && !calibrationLooksGood && (

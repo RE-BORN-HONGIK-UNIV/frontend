@@ -74,7 +74,7 @@ export function HaruProfileView({
   };
 
   return (
-    <Paper p={32} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)', maxWidth: 720, margin: '0 auto' }}>
+    <Paper p={32} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)', maxWidth: 1120, margin: '0 auto' }}>
       <Stack gap={18}>
         <div>
           <Badge color="brand">{badge}</Badge>

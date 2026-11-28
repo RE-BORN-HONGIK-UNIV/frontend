@@ -11,7 +11,7 @@ import { getSpeechAudioUrl } from '../api';
  * 실제 면접 대기실에서 가장 흔한 순간이라 실전 느낌을 주고, 면접관 목소리를 문 너머로 먼저 들어서
  * 갑자기 얼굴을 마주하는 부담을 줄인다. 이름은 미리 녹음할 수 없어서 글로만 부른다.
  */
-export const SENDOFF = '연습한 만큼이면 충분해요. 끝나고 만나요!';
+export const SENDOFF = '연습한 만큼이면 충분해요. 천천히 하고 와요.';
 export const COME_IN = '네, 들어오세요.';
 
 type Beat = 'walk' | 'sendoff' | 'breath' | 'knock' | 'reply' | 'open' | 'enter';
@@ -36,10 +36,10 @@ export function CallView({ onDone, onQuit }: { onDone: () => void; onQuit: () =>
       await wait(3200); // 읽을 만큼 둔다
       if (!alive) return;
       setBeat('breath'); // 문 앞에서 글 없이 숨 한번 고를 틈
-      await wait(3000);
+      await wait(2200);
       if (!alive) return;
       setBeat('knock');
-      await wait(1300); // "들어갈 차례예요"를 먼저 읽고 노크
+      await wait(1000); // "들어갈 차례예요"를 먼저 읽고 노크
       if (!alive) return;
       await knock();
       await wait(350);

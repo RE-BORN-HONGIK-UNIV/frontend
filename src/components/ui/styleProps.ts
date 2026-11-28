@@ -87,7 +87,7 @@ export const RADIUS: Record<string, string> = {
 };
 
 export const COLOR: Record<string, string> = {
-  brand: 'var(--rb-primary)',
+  brand: 'var(--rb-action)', // 버튼 바탕은 흰 글씨 대비가 충분한 진초록(index.css --rb-action)
   red: 'var(--rb-danger)',
   gray: 'var(--rb-ink-faint)',
 };
