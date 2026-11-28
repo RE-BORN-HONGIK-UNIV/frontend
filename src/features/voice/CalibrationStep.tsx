@@ -4,6 +4,7 @@ import { useCalibrate } from './queries';
 import { useMicLevel } from './useMicLevel';
 import type { CalibrationResult } from '@/lib/api/types';
 import { listen } from '@/features/haru/speech';
+import { isDemo, typeOut } from '@/features/demo/demo';
 
 // TODO(추후): 지금은 1단계 화면 켤 때마다 매번 새로 녹음하게 되어 있음.
 // 나중엔 유저별로 최근 캘리브레이션 결과를 DB에 저장해두고
@@ -218,7 +219,8 @@ export function CalibrationStep({ onReady, onComplete }: CalibrationStepProps) {
         setSecondsLeft(TOTAL_SEC - elapsed);
         if (elapsed === SILENCE_SEC) {
           setPhase('read');
-          earRef.current = listen(setHeard);
+          // 촬영 모드: 문장을 읽은 것처럼 글자가 차례로 들린다
+          earRef.current = isDemo() ? typeOut(READ_SCRIPT, setHeard) : listen(setHeard);
         }
         if (elapsed >= TOTAL_SEC) {
           // 받아쓰기로 확인되지 않았어도 목소리가 들렸으면 통과, 아무 소리도 없었으면 다시

@@ -23,6 +23,7 @@ import { Pentagon } from './Pentagon';
 import { markStats } from './stage3Marks';
 import { loadStageDetails, STAGE_DETAILS_EVENT, type StageDetails } from './stageDetails';
 import './report.css';
+import { isDemo } from '@/features/demo/demo';
 
 /** 글 안의 **굵게**를 굵은 글씨로 (경량 웹과 같은 표기) */
 const rich = (t: string) => t.split(/\*\*(.+?)\*\*/).map((s, i) => (i % 2 ? <b key={i}>{s}</b> : s));
@@ -135,7 +136,8 @@ export function reportDateTime(d: Date): string {
 }
 
 const WRITING_STEPS = ['말하기 습관을 살펴보고 있어요', '시선과 표정을 모으고 있어요', '대답을 다듬고 연습 계획을 세우고 있어요'];
-const WRITING_STEP_MS = 650;
+// 촬영 모드는 결과를 미리 만들어 둬서 금방 끝나므로, 단계 글을 읽을 만큼 천천히 넘긴다
+const WRITING_STEP_MS = isDemo() ? 1800 : 650;
 /** 이만큼 기다려도 안 끝나면 리포트를 먼저 보여 주고 남은 칸은 다 되면 채운다 (shortcut: 실제 분석·AI 시간을 재 보고 정한다) */
 const WRITING_MAX_MS = 30000;
 
@@ -264,6 +266,9 @@ export function FinalReport({
   const live = useReportCoach(interview, marks, voiceReady, planCandidates(voice, face));
   const { coach, done: coachDone } = sampleCoach ? { coach: sampleCoach, done: true } : live;
   const writing = useWritingIntro(writingIntro, [voiceReady, !loading, coachDone]);
+  const plan = buildPlan(voice, face, coach?.result.plan);
+  // "연습하면 좋아져요"는 아래 다음 연습 계획과 같은 것만 — 따로 고르면 위아래가 달라 보인다
+  const nextChips = coach?.result.care ? summary.next : plan.map((p) => p.title);
   if (writing !== null) return <WritingIntro name={name} step={writing} />;
 
   return (
@@ -316,11 +321,11 @@ export function FinalReport({
             <div className="row">
               {summary.good.length ? summary.good.map((t) => <span key={t} className="chip g">{t}</span>) : <span className="chip g">끝까지 마친 것</span>}
             </div>
-            {summary.next.length > 0 && (
+            {nextChips.length > 0 && (
               <>
                 <h4>연습하면 좋아져요</h4>
                 <div className="row">
-                  {summary.next.map((t) => (
+                  {nextChips.map((t) => (
                     <span key={t} className="chip p">
                       {t}
                     </span>
@@ -335,7 +340,7 @@ export function FinalReport({
       <VoiceSection voice={voice} loading={loading} />
       <FaceSection face={face} loading={loading} stage2={stage2} stage3={stage3} />
       <InterviewSection interview={interview} marks={marks} marksStatus={marksStatus} coach={coach} coachDone={coachDone} />
-      {coach?.result.care ? <CareSection care={coach.result.care} /> : <PlanSection plan={buildPlan(voice, face, coach?.result.plan)} />}
+      {coach?.result.care ? <CareSection care={coach.result.care} /> : <PlanSection plan={plan} />}
 
       <section className="sec">
         <div className="sh">
@@ -928,9 +933,8 @@ function PlanSection({ plan }: { plan: PlanItem[] }) {
         <>
           <p className="sub">이번 기록에서 효과가 가장 클 {plan.length === 1 ? '한 가지' : '두 가지'}를 골랐어요.</p>
           <div className="acts">
-            {plan.map((p, i) => (
+            {plan.map((p) => (
               <article key={p.title} className="act">
-                <span className="ord">{i ? '둘' : '하나'}</span>
                 <h3>{p.title}</h3>
                 <p className="ev">{p.why}</p>
                 <p className="how">{p.how}</p>

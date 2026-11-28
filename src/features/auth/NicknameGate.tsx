@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Stack, Text, TextInput } from '@/components/ui';
 import { api, ApiError } from '@/lib/api/client';
 import { auth } from '@/lib/auth';
+import { isDemo } from '@/features/demo/demo';
 
 /** backend NICKNAME_MAX_LEN과 같다 */
 export const NICKNAME_MAX_LEN = 20;
@@ -19,6 +20,18 @@ export function NicknameGate({ children }: { children: ReactNode }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // 촬영 모드: 이름은 대본 속 사용자 "지우"로 바로 정한다
+  useEffect(() => {
+    if (!open || !isDemo()) return;
+    api
+      .setNickname('지우')
+      .then(({ name }) => {
+        auth.setNickname(name);
+        setOpen(false);
+      })
+      .catch(() => setValue('지우'));
+  }, [open]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
