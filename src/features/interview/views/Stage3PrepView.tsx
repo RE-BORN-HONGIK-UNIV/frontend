@@ -8,6 +8,7 @@ import { auth } from '@/lib/auth';
 import { speak, stopSpeak } from '@/features/haru/speech';
 import { useLiveFaceSession, type ExpressionThresholds } from '@/features/face/live/useLiveFaceSession';
 import { calibBeatAt } from '@/features/face/live/calibration';
+import { isDemo } from '@/features/demo/demo';
 
 /**
  * 개발할 때만(npm run dev) 주소에 ?test=1을 붙이면 1·2단계 기록이 없어도 3단계 화면을 볼 수 있다 —
@@ -15,7 +16,8 @@ import { calibBeatAt } from '@/features/face/live/calibration';
  * import.meta.env.DEV는 배포 빌드(npm run build)에서 false로 바뀌어 이 코드가 통째로 빠지므로,
  * 실제 사용자는 "두 단계 결과가 모두 있어야 난이도를 정한다"는 규칙(difficulty.ts)을 그대로 따른다.
  */
-const devSkipStages = () => import.meta.env.DEV && new URLSearchParams(window.location.search).has('test');
+// 개발 중 ?test, 촬영 모드 ?demo는 1·2단계 기록 없이 보통 난이도로
+const devSkipStages = () => (import.meta.env.DEV && new URLSearchParams(window.location.search).has('test')) || isDemo();
 
 /**
  * 3단계 면접 대기실 — 2026-11 "실전 면접" 재설계. 하루가 대기실까지 같이 와서 표정을 풀어 주고,

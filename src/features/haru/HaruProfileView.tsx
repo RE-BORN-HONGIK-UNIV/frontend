@@ -4,6 +4,7 @@ import { api } from '@/lib/api/client';
 import type { HaruProfileItem } from '@/lib/api/types';
 import { aboutMeLines, clearHaruTalk, loadHaruTalk, profileIsCurrent, profileSourceItems, saveProfile } from './store';
 import { linkStyle } from './styles';
+import { DEMO_PROFILE, isDemo } from '@/features/demo/demo';
 
 /** 서버 요약을 못 받았을 때: 대답 앞부분을 그대로 (사용자가 여기서 고친다) */
 function rawItems(items: { label: string; answer: string }[]): HaruProfileItem[] {
@@ -34,6 +35,7 @@ export function HaruProfileView({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (isDemo()) return setItems(DEMO_PROFILE); // 촬영 모드: 미리 정리해 둔 지우의 카드
     const rec = loadHaruTalk();
     if (profileIsCurrent(rec) && rec.profile) {
       setItems(rec.profile.items);

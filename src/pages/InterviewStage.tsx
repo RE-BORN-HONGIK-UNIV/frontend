@@ -12,6 +12,7 @@ import type { InterviewResult } from '@/features/interview/resultSummary';
 import { HaruProfileView } from '@/features/haru/HaruProfileView';
 import type { ExpressionThresholds } from '@/features/face/live/useLiveFaceSession';
 import { FinalReport } from '@/features/report/FinalReport';
+import { DEMO_COACH, DEMO_DETAILS, isDemo } from '@/features/demo/demo';
 import { aboutMeLines, loadHaruTalk, profileIsCurrent, profileSourceItems } from '@/features/haru/store';
 
 /**
@@ -124,6 +125,7 @@ export default function InterviewStage() {
           <FinalReport
             writingIntro
             interview={result}
+            {...(isDemo() && { details: DEMO_DETAILS, sampleCoach: DEMO_COACH })}
             onAgain={() => {
               setResult(null);
               setStep('prep'); // 시작 화면부터 다시 (카메라·마이크 연결은 유지됨)

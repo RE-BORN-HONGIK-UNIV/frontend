@@ -23,6 +23,7 @@ import { Pentagon } from './Pentagon';
 import { markStats } from './stage3Marks';
 import { loadStageDetails, STAGE_DETAILS_EVENT, type StageDetails } from './stageDetails';
 import './report.css';
+import { isDemo } from '@/features/demo/demo';
 
 /** 글 안의 **굵게**를 굵은 글씨로 (경량 웹과 같은 표기) */
 const rich = (t: string) => t.split(/\*\*(.+?)\*\*/).map((s, i) => (i % 2 ? <b key={i}>{s}</b> : s));
@@ -135,7 +136,8 @@ export function reportDateTime(d: Date): string {
 }
 
 const WRITING_STEPS = ['말하기 습관을 살펴보고 있어요', '시선과 표정을 모으고 있어요', '대답을 다듬고 연습 계획을 세우고 있어요'];
-const WRITING_STEP_MS = 650;
+// 촬영 모드는 결과를 미리 만들어 둬서 금방 끝나므로, 단계 글을 읽을 만큼 천천히 넘긴다
+const WRITING_STEP_MS = isDemo() ? 1800 : 650;
 /** 이만큼 기다려도 안 끝나면 리포트를 먼저 보여 주고 남은 칸은 다 되면 채운다 (shortcut: 실제 분석·AI 시간을 재 보고 정한다) */
 const WRITING_MAX_MS = 30000;
 
