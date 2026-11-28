@@ -49,10 +49,10 @@ export default function FaceStage() {
   }, []);
 
   return (
-    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 60 }}>
+    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 24 }}>
       <StageHeader current={2} />
 
-      <Box style={{ maxWidth: CALL_MAXW, margin: '0 auto', padding: '50px 16px 0' }}>
+      <Box style={{ maxWidth: CALL_MAXW, margin: '0 auto', padding: '20px 16px 0' }}>
         {profile ? (
           <HaruProfileView
             badge="2단계를 마쳤어요"

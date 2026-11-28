@@ -1106,6 +1106,8 @@ a {
   border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.6s;
 }
 .rb-call[data-mode='call'] .rb-call__me[data-pip] { opacity: 1; }
+/* 전화가 오는 순간 내 화면은 바로 사라진다(천천히 사라지면 전화 화면 위에 내 얼굴이 남아 보임) */
+.rb-call[data-mode='ring'] .rb-call__me { transition: none; }
 /* 통화 조작 줄 — 대답 버튼 + 빨간 전화 끊기 */
 .rb-call__controls {
   display: flex; align-items: center; gap: 14px; padding: 8px;
@@ -1149,9 +1151,11 @@ a {
   0%, 100% { opacity: 0.25; transform: rotate(45deg) scale(0.8); }
   40% { opacity: 1; transform: rotate(45deg) scale(1); }
 }
+/* 거절·응답: 버튼 아래 글자를 한 묶음으로 — 칸이 작아져도 글자가 버튼에 겹치지 않는다 */
 .rb-ring__actions { display: flex; gap: min(30vw, 260px); }
+.rb-ring__opt { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px; }
 .rb-ring__btn {
-  width: 76px; height: 76px; border-radius: 50%; border: none; cursor: pointer;
+  width: clamp(56px, 5.2vw, 76px); height: clamp(56px, 5.2vw, 76px); border-radius: 50%; border: none; cursor: pointer;
   display: grid; place-items: center; color: #fff; transition: transform 0.15s ease, filter 0.15s ease;
 }
 .rb-ring__btn:hover { transform: scale(1.06); filter: brightness(1.05); }
@@ -1162,8 +1166,6 @@ a {
   0% { box-shadow: 0 0 0 0 rgba(48, 194, 95, 0.55); }
   100% { box-shadow: 0 0 0 22px rgba(48, 194, 95, 0); }
 }
-.rb-ring__labels { display: flex; gap: min(30vw, 260px); margin-top: -4%; font-size: 15px; }
-.rb-ring__labels span { width: 76px; }
 @media (prefers-reduced-motion: reduce) {
   .rb-ring__shapes i, .rb-ring__btn[data-kind='accept'] { animation: none; opacity: 0.8; }
   .rb-call__haru > [role='img'] { transition: none; }
@@ -1469,7 +1471,8 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 /* 면접실 R5n — 창 테두리 없이 가장자리가 어둠으로 번져, 화면 속 사람이 아니라 책상 건너편에 앉은 거리로 보이게.
    큰 화면은 너비 74%, 낮은 화면은 아래 버튼 줄이 밀리지 않게 높이에 맞춘다 */
 .rb-s3__win {
-  width: min(74vw, calc((100dvh - 250px) * 16 / 9)); aspect-ratio: 16 / 9;
+  /* 위아래 여백(112)·안내 한 줄·조작 줄·넘어가기 글자까지 한 화면에 — 모자라면 스크롤바가 생겨 시선을 뺏는다 */
+  width: min(74vw, calc((100dvh - 290px) * 16 / 9)); aspect-ratio: 16 / 9;
   background: #2a2e31 url('/interviewer/clips/poster.jpg') center / cover no-repeat;
   position: relative; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(180deg, transparent 0, #000 10%, #000 84%, transparent 100%);

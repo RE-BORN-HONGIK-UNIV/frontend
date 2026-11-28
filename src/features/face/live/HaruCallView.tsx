@@ -357,16 +357,18 @@ export function HaruCallView({
                 </span>
               </div>
               <div className="rb-ring__actions">
-                <button type="button" className="rb-ring__btn" data-kind="decline" onClick={decline} aria-label="거절">
-                  <PhoneIcon down />
-                </button>
-                <button type="button" className="rb-ring__btn" data-kind="accept" onClick={accept} aria-label="응답" autoFocus>
-                  <PhoneIcon />
-                </button>
-              </div>
-              <div className="rb-ring__labels" aria-hidden>
-                <span>거절</span>
-                <span>응답</span>
+                <span className="rb-ring__opt">
+                  <button type="button" className="rb-ring__btn" data-kind="decline" onClick={decline} aria-label="거절">
+                    <PhoneIcon down />
+                  </button>
+                  <span aria-hidden>거절</span>
+                </span>
+                <span className="rb-ring__opt">
+                  <button type="button" className="rb-ring__btn" data-kind="accept" onClick={accept} aria-label="응답" autoFocus>
+                    <PhoneIcon />
+                  </button>
+                  <span aria-hidden>응답</span>
+                </span>
               </div>
             </div>
           )}

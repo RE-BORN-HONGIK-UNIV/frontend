@@ -93,7 +93,7 @@ export default function InterviewStage() {
       style={{
         minHeight: '100dvh',
         background: 'var(--rb-bg)',
-        paddingBottom: step === 'prep' ? 0 : 60,
+        paddingBottom: step === 'result' ? 60 : 0, // 대기실·입장·면접실은 한 화면에 딱 맞게(스크롤바가 생기면 시선을 뺏는다)
         display: 'flex',
         flexDirection: 'column',
       }}

@@ -266,6 +266,9 @@ export function FinalReport({
   const live = useReportCoach(interview, marks, voiceReady, planCandidates(voice, face));
   const { coach, done: coachDone } = sampleCoach ? { coach: sampleCoach, done: true } : live;
   const writing = useWritingIntro(writingIntro, [voiceReady, !loading, coachDone]);
+  const plan = buildPlan(voice, face, coach?.result.plan);
+  // "연습하면 좋아져요"는 아래 다음 연습 계획과 같은 것만 — 따로 고르면 위아래가 달라 보인다
+  const nextChips = coach?.result.care ? summary.next : plan.map((p) => p.title);
   if (writing !== null) return <WritingIntro name={name} step={writing} />;
 
   return (
@@ -318,11 +321,11 @@ export function FinalReport({
             <div className="row">
               {summary.good.length ? summary.good.map((t) => <span key={t} className="chip g">{t}</span>) : <span className="chip g">끝까지 마친 것</span>}
             </div>
-            {summary.next.length > 0 && (
+            {nextChips.length > 0 && (
               <>
                 <h4>연습하면 좋아져요</h4>
                 <div className="row">
-                  {summary.next.map((t) => (
+                  {nextChips.map((t) => (
                     <span key={t} className="chip p">
                       {t}
                     </span>
@@ -337,7 +340,7 @@ export function FinalReport({
       <VoiceSection voice={voice} loading={loading} />
       <FaceSection face={face} loading={loading} stage2={stage2} stage3={stage3} />
       <InterviewSection interview={interview} marks={marks} marksStatus={marksStatus} coach={coach} coachDone={coachDone} />
-      {coach?.result.care ? <CareSection care={coach.result.care} /> : <PlanSection plan={buildPlan(voice, face, coach?.result.plan)} />}
+      {coach?.result.care ? <CareSection care={coach.result.care} /> : <PlanSection plan={plan} />}
 
       <section className="sec">
         <div className="sh">

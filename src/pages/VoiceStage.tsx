@@ -123,7 +123,7 @@ export default function VoiceStage() {
   };
 
   return (
-    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 60 }}>
+    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 24 }}>
       <StageHeader current={1} />
 
       <Box style={{ maxWidth: started ? TALK_MAXW : MAXW, margin: '0 auto', padding: '40px 16px 0' }}>
