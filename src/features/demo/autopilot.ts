@@ -3,6 +3,8 @@
  * 대답("말하기"·"다 말했어요")과 마이크 확인 문장은 각 화면이 직접 처리하고, 여기서는 단계를 넘기는 버튼만 누른다.
  * shortcut: 버튼 글자로 찾는다 — 버튼 문구를 바꾸면 여기도 고쳐야 한다(촬영용이라 이걸로 충분).
  */
+import { seedDemoProgress } from './demo';
+
 type Rule = { find: () => HTMLElement | null | undefined; wait: number };
 
 // 리포트 섹션: 눈으로 읽는 속도(초당 약 9자) + 2초만큼 머문다
@@ -86,23 +88,37 @@ function press(el: HTMLElement) {
 let scrolled = false;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** 리포트: 섹션마다 천천히 내려가서 읽을 만큼 멈춘다(손 휠보다 고르게 찍히게) */
+/** 지금 자리에서 to까지 천천히(처음과 끝은 느리게) 내려간다 */
+function glide(to: number, dur = 1400) {
+  const from = window.scrollY;
+  const end = Math.min(to, document.documentElement.scrollHeight - window.innerHeight);
+  const t0 = performance.now();
+  return new Promise<void>((done) => {
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      window.scrollTo(0, from + (end - from) * (1 - Math.cos(Math.PI * k)) / 2);
+      if (k < 1) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/** 리포트: 섹션마다 천천히 내려가서 읽을 만큼 멈추고, 다 보면 마이페이지로 넘어가 한 번 훑는다 */
 async function scrollReport(report: HTMLElement) {
   await sleep(3000);
   for (const sec of report.querySelectorAll<HTMLElement>('section')) {
-    const from = window.scrollY;
-    const to = Math.min(sec.getBoundingClientRect().top + from - 24, document.documentElement.scrollHeight - window.innerHeight);
-    const t0 = performance.now();
-    const dur = 1400;
-    await new Promise<void>((done) => {
-      const step = (now: number) => {
-        const k = Math.min(1, (now - t0) / dur);
-        window.scrollTo(0, from + (to - from) * (1 - Math.cos(Math.PI * k)) / 2);
-        if (k < 1) requestAnimationFrame(step);
-        else done();
-      };
-      requestAnimationFrame(step);
-    });
+    await glide(sec.getBoundingClientRect().top + window.scrollY - 24);
     await sleep(Math.min(readMs(sec), 9000));
+  }
+  await sleep(1500);
+  seedDemoProgress();
+  document.querySelector<HTMLElement>('a[href="/dashboard"]')?.click(); // 머리줄 "그만하기" — 영상에선 장면이 바뀌는 곳이라 눌림 효과 없이
+  await sleep(4000);
+  window.scrollTo(0, 0);
+  // 마이페이지: 화면 반쯤씩 내려가며 머문다(진행 현황 → 훈련 단계 → 지난 기록 → 연습 발자국)
+  while (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 4) {
+    await glide(window.scrollY + window.innerHeight * 0.55);
+    await sleep(3000);
   }
 }

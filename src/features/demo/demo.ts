@@ -1,4 +1,5 @@
-import type { ReportCoachResponse } from '@/lib/api/types';
+import type { InterviewSessionSummary, ReportCoachResponse } from '@/lib/api/types';
+import { dayKey, localProgress } from '@/features/progress/localProgress';
 import { SAMPLE_DETAILS } from '@/features/report/sample';
 import type { StageDetails } from '@/features/report/stageDetails';
 
@@ -120,3 +121,26 @@ export function typeOut(text: string, onText: (t: string) => void) {
   }, 110);
   return { stop: () => clearInterval(id) };
 }
+
+/** 마이페이지: 지우가 일주일째 와서(연습 발자국 = 나무) 세 단계를 마친 기록. 리포트를 다 본 뒤에 채운다 */
+export function seedDemoProgress() {
+  const day = (back: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    return d;
+  };
+  localStorage.setItem('rb.visits', JSON.stringify([6, 5, 4, 3, 2, 1, 0].map((b) => dayKey(day(b)))));
+  localStorage.setItem('rb.lastVisit', day(1).toDateString());
+  localStorage.setItem('rb.streak', '6');
+  localProgress.markStage1Done(70);
+  localProgress.markStage2Done(70);
+  localProgress.markStage3Done('standard');
+  // 지난 기록: 일주일 동안 한 단계씩 해 온 것처럼(1단계 6일 전 → 2단계 3일 전 → 3단계 오늘)
+  localStorage.setItem('rb.stage1.at', day(6).toISOString());
+  localStorage.setItem('rb.stage2.at', day(3).toISOString());
+}
+
+/** 마이페이지 지난 기록의 3단계 한 줄(서버 기록 대신) */
+export const DEMO_SESSIONS: InterviewSessionSummary[] = [
+  { id: 0, tier: 'standard', startedAt: new Date(Date.now() - 600_000).toISOString(), completedAt: new Date().toISOString(), turnCount: DEMO_QUESTIONS.length + 1 },
+];
