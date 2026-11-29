@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge, Box, Button, Grid, Group, Paper, Stack, Text } from '@/components/ui';
 import { PageHeader } from '@/components/PageHeader';
 import { auth } from '@/lib/auth';
-import { localProgress, visitDays } from '@/features/progress/localProgress';
+import { dayKey, localProgress, visitDays } from '@/features/progress/localProgress';
 import { lastSevenDays, plantFor } from '@/features/progress/streak';
 import { buildHistory, formatHistoryDate } from '@/features/progress/history';
 import { useStageProgress } from '@/features/progress/useStageProgress';
@@ -54,6 +54,10 @@ function StageIcon({ id }: { id: number }) {
   );
 }
 
+// 연습 발자국 7일 칸 — 새싹 → 화분 → 작은 나무 → 큰 나무로 하루하루 자라 보이게
+const WEEK_PLANTS = ['🌱', '🌱', '🪴', '🪴', '🌲', '🌲', '🌳'];
+const weekPlant = (n: number) => WEEK_PLANTS[Math.min(Math.max(n, 1), WEEK_PLANTS.length) - 1];
+
 function ProgressRing({ pct }: { pct: number }) {
   const r = 24;
   const c = 2 * Math.PI * r;
@@ -76,7 +80,7 @@ function ProgressRing({ pct }: { pct: number }) {
       </svg>
       <Text
         style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        fz={12}
+        fz={13}
         fw={700}
         c="var(--rb-primary-strong)"
       >
@@ -100,6 +104,12 @@ export default function Dashboard() {
   }, []);
   const plant = plantFor(visits.length);
   const week = lastSevenDays(visits);
+  // 최근 7일 칸마다 그날까지 온 날 수만큼 자란 식물
+  const daysUpTo = (k: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - k));
+    return visits.filter((v) => v <= dayKey(d)).length;
+  };
 
   const STAGES: {
     id: number;
@@ -180,14 +190,14 @@ export default function Dashboard() {
         <Grid gutter={24}>
           {/* main */}
           <Grid.Col span={{ base: 12, md: 8 }}>
-            <Stack gap={16}>
-              <Paper p={20} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)' }}>
+            <Stack gap={20}>
+              <Paper p={24} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)' }}>
                 {firstVisit ? (
                   <Stack gap={6}>
                     <Text fz={18} fw={700}>
                       첫 훈련을 시작해볼까요?
                     </Text>
-                    <Text fz={13} c="var(--rb-ink-soft)">
+                    <Text fz={14} c="var(--rb-ink-soft)">
                       아주 짧게 말해도 괜찮아요. 준비되면 시작해보세요.
                     </Text>
                   </Stack>
@@ -199,7 +209,7 @@ export default function Dashboard() {
                       </Text>
                       <Text fz={22} fw={700}>
                         {completed}{' '}
-                        <Text component="span" fz={13} fw={400} c="var(--rb-ink-faint)">
+                        <Text component="span" fz={14} fw={400} c="var(--rb-ink-soft)">
                           / {STAGES.length} 단계 완료
                         </Text>
                       </Text>
@@ -235,7 +245,7 @@ export default function Dashboard() {
                         >
                           {s.status === 'done' ? '✓' : s.id}
                         </Box>
-                        <Text fz={10} c="var(--rb-ink-soft)" ta="center" style={{ width: 64, lineHeight: 1.3 }}>
+                        <Text fz={12} c="var(--rb-ink-soft)" ta="center" style={{ width: 72, lineHeight: 1.3 }}>
                           {s.title}
                         </Text>
                       </Stack>
@@ -246,7 +256,7 @@ export default function Dashboard() {
                   ))}
                 </Group>
 
-                <Text fz={13} fw={500} c="var(--rb-primary-strong)" ta="center" mt={14}>
+                <Text fz={14} fw={500} c="var(--rb-primary-strong)" ta="center" mt={14}>
                   {completed === 0
                     ? '천천히, 당신의 속도로 시작해보세요 🌱'
                     : completed === STAGES.length
@@ -267,7 +277,7 @@ export default function Dashboard() {
                   padding: '12px 16px',
                 }}
               >
-                <Text fz={13} c="var(--rb-primary-strong)" style={{ lineHeight: 1.6 }}>
+                <Text fz={14} c="var(--rb-primary-strong)" style={{ lineHeight: 1.6 }}>
                   {s1.done
                     ? '💡 다음 단계를 이어서 해 볼까요? 마친 단계는 언제든 다시 할 수 있어요.'
                     : '💡 첫 훈련은 목소리 대화부터 시작해요. 짧게 말해도 충분해요.'}
@@ -279,7 +289,7 @@ export default function Dashboard() {
                 return (
                   <Paper
                     key={stage.id}
-                    p={20}
+                    p={24}
                     radius="lg"
                     withBorder
                     onClick={() => !locked && navigate(stage.path)}
@@ -324,10 +334,10 @@ export default function Dashboard() {
                         <Text fz={17} fw={700}>
                           {stage.title}
                         </Text>
-                        <Text fz={12} c="var(--rb-ink-faint)" mb={6}>
+                        <Text fz={13} c="var(--rb-ink-soft)" mb={6}>
                           {stage.subtitle}
                         </Text>
-                        <Text fz={13} c="var(--rb-ink-soft)" style={{ lineHeight: 1.6 }}>
+                        <Text fz={14} c="var(--rb-ink-soft)" style={{ lineHeight: 1.6 }}>
                           {stage.desc}
                         </Text>
                       </Box>
@@ -341,7 +351,7 @@ export default function Dashboard() {
 
               {/* 최종 통합 리포트 다시 보기 — 3단계를 마친 뒤 나온 리포트(1·2·3단계를 한 장에)를 다시 연다 */}
               <Paper
-                p={20}
+                p={24}
                 radius="lg"
                 withBorder
                 // 3단계를 마치기 전엔 2·3단계 카드처럼 잠근다 — 흐리게, 누를 수 없게(자물쇠·화살표 없이)
@@ -369,7 +379,7 @@ export default function Dashboard() {
                     <Text fz={17} fw={700}>
                       최종 리포트 다시 보기
                     </Text>
-                    <Text fz={13} c="var(--rb-ink-soft)" style={{ lineHeight: 1.6 }}>
+                    <Text fz={14} c="var(--rb-ink-soft)" style={{ lineHeight: 1.6 }}>
                       {s3.done
                         ? '1·2·3단계에서 보인 것을 한 장에 모은 리포트를 다시 볼 수 있어요.'
                         : '3단계까지 마치면 1·2·3단계를 한 장에 모은 리포트가 만들어져요.'}
@@ -391,13 +401,13 @@ export default function Dashboard() {
 
           {/* sidebar */}
           <Grid.Col span={{ base: 12, md: 4 }}>
-            <Stack gap={16}>
-              <Paper p={20} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)' }}>
+            <Stack gap={20}>
+              <Paper p={24} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)' }}>
                 <Text fz={11} fw={700} c="var(--rb-primary-strong)" style={{ letterSpacing: '1px' }} mb={8}>
                   지난 기록
                 </Text>
                 {history.length === 0 ? (
-                  <Text fz={13} c="var(--rb-ink-soft)" style={{ lineHeight: 1.6 }}>
+                  <Text fz={14} c="var(--rb-ink-soft)" style={{ lineHeight: 1.6 }}>
                     아직 완료한 훈련이 없어요. 첫 훈련을 시작하면 여기에 기록이 쌓여요.
                   </Text>
                 ) : (
@@ -418,14 +428,14 @@ export default function Dashboard() {
                             cursor: h.to ? 'pointer' : 'default',
                           }}
                         >
-                          <Text fz={12} c="var(--rb-ink-faint)" style={{ width: 52, flexShrink: 0 }}>
+                          <Text fz={13} c="var(--rb-ink-soft)" style={{ width: 52, flexShrink: 0 }}>
                             {formatHistoryDate(h.at)}
                           </Text>
                           <Box style={{ minWidth: 0 }}>
                             <Text fz={14} fw={600}>
                               {h.title}
                             </Text>
-                            <Text fz={12} c={h.to ? 'var(--rb-primary-strong)' : 'var(--rb-ink-soft)'}>
+                            <Text fz={13} c={h.to ? 'var(--rb-primary-strong)' : 'var(--rb-ink-soft)'}>
                               {h.detail}
                             </Text>
                           </Box>
@@ -437,7 +447,7 @@ export default function Dashboard() {
               </Paper>
 
               {/* 연습 발자국 — 예전 머리글의 '🔥 N일 연속 방문 중' 대신. 올 때마다 자라는 식물 + 최근 7일 점(streak.ts) */}
-              <Paper p={20} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)' }}>
+              <Paper p={24} radius="lg" withBorder style={{ background: 'var(--rb-surface)', borderColor: 'var(--rb-line)' }}>
                 <Text fz={11} fw={700} c="var(--rb-primary-strong)" style={{ letterSpacing: '1px' }} mb={12}>
                   연습 발자국
                 </Text>
@@ -449,7 +459,7 @@ export default function Dashboard() {
                     <Text fz={15} fw={700}>
                       {visits.length || 1}일째 키우는 {plant.name}
                     </Text>
-                    <Text fz={12} c="var(--rb-ink-soft)" style={{ lineHeight: 1.5 }}>
+                    <Text fz={13} c="var(--rb-ink-soft)" style={{ lineHeight: 1.5 }}>
                       {streak > 1 ? `${streak}일 연속으로 왔어요. ` : ''}
                       {plant.next ? `${plant.next.left}일 더 오면 ${plant.next.name}이 돼요` : '다 자랐어요. 꾸준히 와 줘서 고마워요'}
                     </Text>
@@ -458,7 +468,7 @@ export default function Dashboard() {
                 <ol className="rb-week" aria-label="최근 7일 방문">
                   {week.map((d, k) => (
                     <li key={k} data-visited={d.visited || undefined} data-today={d.today || undefined}>
-                      <i aria-hidden>{d.visited ? '🌱' : ''}</i>
+                      <i aria-hidden>{d.visited ? weekPlant(daysUpTo(k)) : ''}</i>
                       <span>{d.today ? '오늘' : d.label}</span>
                       <em className="rb-sr-only">{d.visited ? '왔어요' : '안 왔어요'}</em>
                     </li>
@@ -466,7 +476,7 @@ export default function Dashboard() {
                 </ol>
               </Paper>
 
-              <Paper p={20} radius="lg" withBorder style={{ background: 'var(--rb-primary-tint)', borderColor: 'var(--rb-line)' }}>
+              <Paper p={24} radius="lg" withBorder style={{ background: 'var(--rb-primary-tint)', borderColor: 'var(--rb-line)' }}>
                 <Text fz={11} fw={700} c="var(--rb-primary-strong)" style={{ letterSpacing: '1px' }} mb={8}>
                   오늘의 응원
                 </Text>

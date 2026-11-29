@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { localProgress } from './localProgress';
+import { DEMO_SESSIONS, isDemo } from '@/features/demo/demo';
 import { resolveStage1Progress, resolveStage2Progress, resolveStage3Progress } from './stageProgress';
 
 /**
@@ -13,6 +14,9 @@ export function useStageProgress() {
   const s2 = useQuery({ queryKey: ['progress', 'stage2'], queryFn: () => api.latestGazeBlink(), retry: 0 });
 
   const s3 = useQuery({ queryKey: ['progress', 'stage3'], queryFn: () => api.listInterviewSessions(), retry: 0 });
+
+  // 촬영 모드: 서버 기록 대신 지우의 기록(demo.ts seedDemoProgress)
+  if (isDemo()) return { stage1: localProgress.stage1(), stage2: localProgress.stage2(), stage3: localProgress.stage3(), sessions: DEMO_SESSIONS };
 
   return {
     stage1: resolveStage1Progress(s1.status, s1.data?.result, localProgress.stage1()),

@@ -110,8 +110,9 @@ export function StageHeader({ current }: { current: StageNo }) {
         </ol>
       </nav>
 
+      {/* 리포트까지 마쳤으면 '그만하기'가 아니라 기록을 보러 가는 곳 */}
       <Link to="/dashboard" className="rb-stagebar__exit">
-        그만하기
+        {current === 4 ? '마이페이지' : '그만하기'}
       </Link>
     </Box>
   );
