@@ -126,7 +126,15 @@ export function CalibrationStep({ onReady, onComplete }: CalibrationStepProps) {
   const earRef = useRef<{ stop(): void } | null>(null);
   const voiceHeardRef = useRef(false);
   const calibrate = useCalibrate();
-  const level = useMicLevel(stream);
+  const micLevel = useMicLevel(stream);
+  // 촬영 모드는 가짜 마이크라 소리 크기가 없다 — 조용히 할 땐 0, 따라 읽는 동안은 말소리처럼 오르내리게
+  const [demoLevel, setDemoLevel] = useState(0);
+  useEffect(() => {
+    if (!isDemo() || phase !== 'read') return setDemoLevel(0);
+    const id = setInterval(() => setDemoLevel(0.25 + Math.random() * 0.65), 140);
+    return () => clearInterval(id);
+  }, [phase]);
+  const level = isDemo() ? demoLevel : micLevel;
 
   const cleanupStream = () => {
     setStream((s) => {

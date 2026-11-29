@@ -60,7 +60,8 @@ export function NicknameGate({ children }: { children: ReactNode }) {
       </div>
       {/* body에 바로 그린다 — 페이지 등장 애니메이션(transform)이 걸린 요소 안에 두면 position: fixed가
           화면이 아니라 그 요소 기준이 돼서 창이 가운데에서 벗어난다 */}
-      {open && createPortal(
+      {/* 촬영 모드는 이름을 저절로 정하니 창을 띄우지 않는다(정하기에 실패해 '지우'가 채워졌을 때만 보임) */}
+      {open && !(isDemo() && !value) && createPortal(
         <div
           style={{
             position: 'fixed',
