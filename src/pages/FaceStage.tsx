@@ -49,10 +49,14 @@ export default function FaceStage() {
   }, []);
 
   return (
-    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 24 }}>
+    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', display: 'flex', flexDirection: 'column' }}>
       <StageHeader current={2} />
 
-      <Box style={{ maxWidth: CALL_MAXW, margin: '0 auto', padding: '20px 16px 0' }}>
+      {/* 통화 준비·이해 카드는 다른 단계 화면처럼 머리줄 아래 가운데에. 통화가 시작되면 위에 고정(index.css .rb-face-stage) */}
+      <Box
+        className="rb-face-stage"
+        style={{ flex: 1, width: '100%', maxWidth: CALL_MAXW, margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}
+      >
         {profile ? (
           <HaruProfileView
             badge="2단계를 마쳤어요"

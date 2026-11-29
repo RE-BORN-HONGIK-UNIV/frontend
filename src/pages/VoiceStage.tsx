@@ -123,14 +123,26 @@ export default function VoiceStage() {
   };
 
   return (
-    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 24 }}>
+    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', display: 'flex', flexDirection: 'column' }}>
       <StageHeader current={1} />
 
-      <Box style={{ maxWidth: started ? TALK_MAXW : MAXW, margin: '0 auto', padding: '40px 16px 0' }}>
+      {/* 단계 화면은 머리줄 아래 남은 높이의 가운데에(3단계 대기실과 같은 틀) */}
+      <Box
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: started ? TALK_MAXW : MAXW,
+          margin: '0 auto',
+          padding: '32px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+        }}
+      >
         {!started ? (
           <Stack gap={16}>
             {/* 위: 가장 중요한 체크리스트 3개 */}
-                        <div>
+            <div>
               <Text fz={15} fw={700} c="var(--rb-ink)">
                 시작 전에 확인해요
               </Text>

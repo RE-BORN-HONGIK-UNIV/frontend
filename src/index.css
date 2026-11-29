@@ -1077,12 +1077,14 @@ a {
 .rb-call__look > span { font-size: 14px; color: var(--rb-ink-soft); }
 .rb-call__checks { gap: 22px; color: var(--rb-ink-soft); }
 .rb-call__checks b { color: var(--rb-ink); margin-right: 2px; }
+/* 통화가 시작되면(전화 옴·연결 중·통화) 통화 칸을 위에 고정 — 가운데 두면 아래 자막·버튼 줄 수가 바뀔 때마다 칸이 위아래로 흔들린다 */
+.rb-face-stage:has(.rb-call:not([data-mode='prep'])) { justify-content: flex-start !important; padding-top: max(24px, 5dvh) !important; }
 /* 캘리브레이션·통화: 한 칸(정중앙) — 하루와 내 화면을 같은 자리에 겹친다 */
 .rb-call[data-mode='ring'],
 .rb-call[data-mode='calib'],
 .rb-call[data-mode='call'] {
   /* 크게, 단 아래 조작 버튼까지 한 화면에 들어오게 화면 높이에 맞춰 줄어든다 */
-  max-width: min(1160px, calc((100dvh - 300px) * 16 / 9));
+  max-width: min(1100px, calc((100dvh - 340px) * 16 / 9));
   aspect-ratio: 16 / 9;
 }
 .rb-call[data-mode='ring'] .rb-call__haru,
