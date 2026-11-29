@@ -352,6 +352,10 @@ function FinalCta() {
             <p style={{margin:0, fontSize: 15, lineHeight:1.8, color:'var(--rb-ink-soft)'}}>
               로그인 없이 바로 1단계 목소리 대화를 시작할 수 있어요. 단계마다 나눠서 연습해도 돼요.
             </p>
+            {/* 끝까지 읽은 사람이 맨 위로 돌아가지 않아도 되게 — 첫 화면 버튼과 같은 모양 */}
+            <Link to="/voice" className="rb-start-cta" style={{ marginTop: 8 }}>
+              <span className="rb-start-cta__box">가입 없이 바로 시작하기</span>
+            </Link>
         </Stack>
       </Reveal>
     </Box>

@@ -8,6 +8,7 @@ import { auth } from '@/lib/auth';
 import { speak, stopSpeak } from '@/features/haru/speech';
 import { useLiveFaceSession, type ExpressionThresholds } from '@/features/face/live/useLiveFaceSession';
 import { calibBeatAt } from '@/features/face/live/calibration';
+import { isDemo } from '@/features/demo/demo';
 
 /**
  * 개발할 때만(npm run dev) 주소에 ?test=1을 붙이면 1·2단계 기록이 없어도 3단계 화면을 볼 수 있다 —
@@ -15,7 +16,8 @@ import { calibBeatAt } from '@/features/face/live/calibration';
  * import.meta.env.DEV는 배포 빌드(npm run build)에서 false로 바뀌어 이 코드가 통째로 빠지므로,
  * 실제 사용자는 "두 단계 결과가 모두 있어야 난이도를 정한다"는 규칙(difficulty.ts)을 그대로 따른다.
  */
-const devSkipStages = () => import.meta.env.DEV && new URLSearchParams(window.location.search).has('test');
+// 개발 중 ?test, 촬영 모드 ?demo는 1·2단계 기록 없이 보통 난이도로
+const devSkipStages = () => (import.meta.env.DEV && new URLSearchParams(window.location.search).has('test')) || isDemo();
 
 /**
  * 3단계 면접 대기실 — 2026-11 "실전 면접" 재설계. 하루가 대기실까지 같이 와서 표정을 풀어 주고,
@@ -215,16 +217,11 @@ function WaitingRoom({
             <dt>첫인사</dt>
             <dd>들어가면 면접관이 먼저 인사해요. 그동안 면접관을 바라봐 주세요</dd>
           </div>
+          <div>
+            <dt>대답</dt>
+            <dd>질문이 끝나면 바로 대답 차례예요. 어려운 질문은 넘어가도 돼요</dd>
+          </div>
         </dl>
-
-        {/* 들어가기 직전 마지막으로 읽는 줄 — 표 안에 묻히지 않게 따로 */}
-        <p className="rb-wait__calm">
-          {/* 문장마다 한 줄씩(어중간한 곳에서 끊기지 않게). 버튼 이름은 면접실 아래 버튼과 같은 모양으로 — 들어가서 바로 알아보게 */}
-          <span>
-            질문을 못 들었으면 <span className="rb-wait__pill">다시 들려주세요</span> 버튼을 누르면 돼요.
-          </span>
-          <span>어려운 질문은 넘어가도 되고, 언제든 그만할 수 있어요.</span>
-        </p>
 
         {/* 안내(동의 절차 아님): 면접 중 질문·답변 텍스트가 저장되고 AI로 전송된다는 점을 알린다(CLAUDE.md 컨벤션). 1단계처럼 한 줄 + 자세히 */}
         <details className="rb-wait__privacy">

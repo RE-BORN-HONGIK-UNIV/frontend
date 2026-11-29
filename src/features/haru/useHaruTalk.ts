@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api/client';
 import { transcribeAnswer } from '@/features/interview/api';
 import { startClip, type AnswerClip } from './answerClip';
-import { fallbackLine, type HaruQuestion } from './script';
+import { DEMO_TALK, isDemo, typeOut } from '@/features/demo/demo';
+import { demoPress } from '@/features/demo/autopilot';
+import { fallbackLine, STAGE1_QUESTIONS, type HaruQuestion } from './script';
 import { listen, speak, stopSpeak } from './speech';
 import type { HaruAnswer } from './store';
 
@@ -41,6 +43,8 @@ export function useHaruTalk(questions: HaruQuestion[], onDone: (answers: HaruAns
   // Whisper 대체용: 마이크 스트림은 처음 말할 때 한 번 열어 두고, 대답마다 클립을 새로 녹음한다
   const micRef = useRef<Promise<MediaStream | null> | null>(null);
   const clipRef = useRef<Promise<AnswerClip | null> | null>(null);
+  // 촬영 모드: 이 질문의 대본 대답·하루 반응
+  const demo = isDemo() ? DEMO_TALK[questions === STAGE1_QUESTIONS ? 1 : 2][cur.i] : null;
 
   const stopEar = () => {
     ear.current?.stop();
@@ -55,6 +59,10 @@ export function useHaruTalk(questions: HaruQuestion[], onDone: (answers: HaruAns
   const start = () => {
     setLive('');
     setPhase('listen');
+    if (demo) {
+      ear.current = typeOut(demo.answer, setLive);
+      return;
+    }
     ear.current = listen(setLive);
     micRef.current ??= navigator.mediaDevices?.getUserMedia({ audio: true }).catch(() => null) ?? Promise.resolve(null);
     void takeClip(); // 처음부터 다시 말하는 경우 이전 클립은 버린다
@@ -101,7 +109,7 @@ export function useHaruTalk(questions: HaruQuestion[], onDone: (answers: HaruAns
     stopEar();
     setPhase('think');
     const clip = await takeClip();
-    let answer = skip ? '' : live.trim();
+    let answer = skip ? '' : (demo?.answer ?? live.trim());
     // 브라우저 받아쓰기가 비었으면 이 대답 녹음을 Whisper로 (실패하면 빈 글 — 하루는 "말로 대답했어요"로 받음)
     if (!skip && !answer && clip) answer = (await transcribeAnswer(clip)).trim();
     if (!alive.current) return;
@@ -112,7 +120,9 @@ export function useHaruTalk(questions: HaruQuestion[], onDone: (answers: HaruAns
     const next = last ? null : questions[cur.i + 1].q;
     const r = skip
       ? null
-      : await api
+      : demo
+        ? { say: demo.say, retry: false }
+        : await api
           .haruReply({ question: questions[cur.i].q, answer, next, retried: cur.retried, index: cur.i + 1, history: lines })
           .catch(() => null);
     if (!alive.current) return;
@@ -136,6 +146,20 @@ export function useHaruTalk(questions: HaruQuestion[], onDone: (answers: HaruAns
     setLog([...lines, { ai: true, text: line }]);
     setCur({ i: cur.i + 1, line, retried: false });
   };
+
+  // 촬영 모드: 하루 말이 끝나면 "말하기", 대답 글자가 다 찍히면 "다 말했어요"를 저절로
+  useEffect(() => {
+    if (!demo || !enabled) return;
+    if (phase === 'ready') {
+      const t = setTimeout(() => demoPress(/대답하기$/) || start(), 1500);
+      return () => clearTimeout(t);
+    }
+    if (phase === 'listen' && live === demo.answer) {
+      const t = setTimeout(() => demoPress(/대답 마치기$/) || void finish(), 1800);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 단계·찍힌 글자가 바뀔 때만
+  }, [phase, live, enabled]);
 
   /** 하던 대답을 버리고 처음부터 다시 말하기 */
   const again = () => {

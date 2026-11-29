@@ -191,6 +191,9 @@
   --rb-primary: #4c8a64;
   --rb-primary-strong: #3b6b4c;
   --rb-primary-deep: #2c543b;
+  /* 누르는 버튼 바탕 — 흰 글씨 대비 6.6(--rb-primary는 4.10이라 버튼엔 짧음). 주 버튼·조작 버튼·하루 안내 버튼 모두 이 색 하나 */
+  --rb-action: #3b6b4c;
+  --rb-action-hover: #2c543b;
   --rb-primary-light: #8ac79b;
   --rb-primary-tint: #e1ede4;
   --rb-primary-deep-tint: #d3e2d7;
@@ -245,6 +248,8 @@
   --rb-primary: #63a67d;
   --rb-primary-strong: #8fc9a4;
   --rb-primary-deep: #3f7a57;
+  --rb-action: #3f7a57;
+  --rb-action-hover: #356a4b;
   --rb-primary-light: #a8d9b8;
   --rb-primary-tint: #1e3326;
   --rb-primary-deep-tint: #17281c;
@@ -838,7 +843,22 @@ a {
   padding: 32px 28px;
   text-align: center;
 }
-.rb-haru-talk__haru > [role='img'] { max-width: 190px; }
+.rb-haru-talk__haru > [role='img'] { max-width: 190px; box-shadow: 0 0 0 3px var(--rb-line-strong); transition: box-shadow 0.3s ease; }
+/* 하루 상태: 말할 때 진초록 + 숨 쉬듯 퍼지는 빛, 들을 때 연초록(움직임은 아래 대답 버튼만), 생각·기다릴 때 회색 */
+.rb-haru-talk__haru[data-phase='speak'] > [role='img'] { animation: rbHaruSpeak 2.4s ease-in-out infinite; }
+.rb-haru-talk__haru[data-phase='listen'] > [role='img'] { box-shadow: 0 0 0 3px var(--rb-primary-light); }
+@keyframes rbHaruSpeak {
+  0%, 100% { box-shadow: 0 0 0 3px var(--rb-primary), 0 0 0 3px color-mix(in srgb, var(--rb-primary) 30%, transparent); }
+  50% { box-shadow: 0 0 0 3px var(--rb-primary), 0 0 0 14px color-mix(in srgb, var(--rb-primary) 0%, transparent); }
+}
+.rb-haru-talk__dots i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; vertical-align: middle; animation: rbHaruDot 1.2s ease-in-out infinite; }
+.rb-haru-talk__dots i:nth-child(2) { animation-delay: 0.15s; }
+.rb-haru-talk__dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes rbHaruDot { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rb-haru-talk__haru[data-phase='speak'] > [role='img'] { animation: none; box-shadow: 0 0 0 3px var(--rb-primary); }
+  .rb-haru-talk__dots i { animation: none; opacity: 0.6; }
+}
 .rb-haru-talk__who { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rb-haru-talk__chat { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .rb-haru-talk__log {
@@ -1033,7 +1053,7 @@ a {
 .rb-call__title {
   margin: 0;
   font-family: var(--rb-font-display);
-  font-size: clamp(26px, 4vw, 40px);
+  font-size: clamp(26px, 2.6vw, 34px);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--rb-ink);
@@ -1043,18 +1063,27 @@ a {
 .rb-call__me { position: relative; overflow: hidden; border-radius: 24px; }
 .rb-call__me { background: #2a2e33; }
 .rb-call__me video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; transition: opacity 0.3s; }
-/* 대기실: 두 칸 나란히 */
-.rb-call[data-mode='prep'] { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+/* 대기실: 하루와 내 카메라 두 칸 나란히(웹캠 비율 4:3). 제목부터 통화 버튼까지 한 화면에 들어오게 칸 높이를 화면 높이에 맞춘다.
+   두 칸·칸 밑 안내·버튼 줄이 같은 폭(--rb-prep-w)을 쓴다 */
+.rb-call[data-mode='prep'],
+.rb-call__under,
+.rb-call__startbar { --rb-prep-w: min(1000px, calc((100dvh - 350px) * 8 / 3 + 20px)); }
+.rb-call[data-mode='prep'] { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: var(--rb-prep-w); }
 .rb-call[data-mode='prep'] .rb-call__haru,
-.rb-call[data-mode='prep'] .rb-call__me { aspect-ratio: 16/9; }
+.rb-call[data-mode='prep'] .rb-call__me { aspect-ratio: 4 / 3; }
+.rb-call__under { width: 100%; max-width: var(--rb-prep-w); margin: -8px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.rb-call__look, .rb-call__checks { margin: 0; display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 15px; color: var(--rb-ink); white-space: nowrap; }
+.rb-call__look svg { flex: none; }
+.rb-call__look > span { font-size: 14px; color: var(--rb-ink-soft); }
+.rb-call__checks { gap: 22px; color: var(--rb-ink-soft); }
+.rb-call__checks b { color: var(--rb-ink); margin-right: 2px; }
 /* 캘리브레이션·통화: 한 칸(정중앙) — 하루와 내 화면을 같은 자리에 겹친다 */
 .rb-call[data-mode='ring'],
 .rb-call[data-mode='calib'],
 .rb-call[data-mode='call'] {
   /* 크게, 단 아래 조작 버튼까지 한 화면에 들어오게 화면 높이에 맞춰 줄어든다 */
-  max-width: min(1160px, calc((100dvh - 330px) * 16 / 9));
+  max-width: min(1160px, calc((100dvh - 300px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  margin-top: 8px;
 }
 .rb-call[data-mode='ring'] .rb-call__haru,
 .rb-call[data-mode='calib'] .rb-call__haru,
@@ -1078,9 +1107,11 @@ a {
   mask-composite: intersect;
 }
 /* 통화 칸 테두리: 얇은 초록 */
-.rb-call[data-mode='ring'] .rb-call__haru,
+.rb-call[data-mode='prep'] .rb-call__haru,
 .rb-call[data-mode='calib'] .rb-call__haru,
 .rb-call[data-mode='call'] .rb-call__haru { border: 2px solid var(--rb-primary); }
+/* 전화 오는 화면: 흐린 그림 위 얇은 선이 따로 떠 보여서 선 없이 그림자로만 칸을 나눈다 */
+.rb-call[data-mode='ring'] .rb-call__haru { box-shadow: 0 18px 44px rgba(20, 40, 30, 0.22); }
 .rb-call[data-mode='ring'] .rb-call__haru > [role='img'] { filter: blur(14px) brightness(0.7); transform: scale(1.08); }
 /* 전화 오는 화면·연결 중·통화: 내 화면은 숨김(카메라는 계속 켜져 있어 분석은 됨), 통화 연결 직후 2초만 오른쪽 위에 작게 */
 .rb-call[data-mode='ring'] .rb-call__me,
@@ -1090,6 +1121,8 @@ a {
   border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.6s;
 }
 .rb-call[data-mode='call'] .rb-call__me[data-pip] { opacity: 1; }
+/* 전화가 오는 순간 내 화면은 바로 사라진다(천천히 사라지면 전화 화면 위에 내 얼굴이 남아 보임) */
+.rb-call[data-mode='ring'] .rb-call__me { transition: none; }
 /* 통화 조작 줄 — 대답 버튼 + 빨간 전화 끊기 */
 .rb-call__controls {
   display: flex; align-items: center; gap: 14px; padding: 8px;
@@ -1097,11 +1130,11 @@ a {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
 }
 .rb-call__action {
-  min-width: 240px; height: 56px; padding: 0 28px; border: none; border-radius: 999px; cursor: pointer;
-  background: var(--rb-primary-strong); color: #fff; font: inherit; font-size: 17px; font-weight: 700;
+  min-width: 240px; height: 52px; padding: 0 28px; border: none; border-radius: 999px; cursor: pointer;
+  background: var(--rb-action); color: #fff; font: inherit; font-size: 16px; font-weight: 700;
   transition: background-color 0.15s ease, opacity 0.15s ease;
 }
-.rb-call__action:hover:not(:disabled) { background: var(--rb-primary-deep); }
+.rb-call__action:hover:not(:disabled) { background: var(--rb-action-hover); }
 .rb-call__action[data-kind='finish'] { background: #1c1f22; }
 .rb-call__action:disabled { opacity: 0.45; cursor: not-allowed; }
 .rb-call__hangup {
@@ -1133,9 +1166,11 @@ a {
   0%, 100% { opacity: 0.25; transform: rotate(45deg) scale(0.8); }
   40% { opacity: 1; transform: rotate(45deg) scale(1); }
 }
+/* 거절·응답: 버튼 아래 글자를 한 묶음으로 — 칸이 작아져도 글자가 버튼에 겹치지 않는다 */
 .rb-ring__actions { display: flex; gap: min(30vw, 260px); }
+.rb-ring__opt { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px; }
 .rb-ring__btn {
-  width: 76px; height: 76px; border-radius: 50%; border: none; cursor: pointer;
+  width: clamp(56px, 5.2vw, 76px); height: clamp(56px, 5.2vw, 76px); border-radius: 50%; border: none; cursor: pointer;
   display: grid; place-items: center; color: #fff; transition: transform 0.15s ease, filter 0.15s ease;
 }
 .rb-ring__btn:hover { transform: scale(1.06); filter: brightness(1.05); }
@@ -1146,8 +1181,6 @@ a {
   0% { box-shadow: 0 0 0 0 rgba(48, 194, 95, 0.55); }
   100% { box-shadow: 0 0 0 22px rgba(48, 194, 95, 0); }
 }
-.rb-ring__labels { display: flex; gap: min(30vw, 260px); margin-top: -4%; font-size: 15px; }
-.rb-ring__labels span { width: 76px; }
 @media (prefers-reduced-motion: reduce) {
   .rb-ring__shapes i, .rb-ring__btn[data-kind='accept'] { animation: none; opacity: 0.8; }
   .rb-call__haru > [role='img'] { transition: none; }
@@ -1184,7 +1217,8 @@ a {
 .rb-call__guide > span { font-size: 13px; opacity: 0.8; text-align: center; }
 .rb-call__guide button {
   margin-top: 4px; align-self: center; border: 0; border-radius: 999px; padding: 10px 26px;
-  background: #34d27b; color: #10301e; font-weight: 700; font-size: 15px; cursor: pointer;
+  background: var(--rb-action); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 /* 캘리브레이션 중 볼 곳 — 하루의 눈(38%)에서 어깨 쪽(65%)으로 부드럽게 내려간다 */
 .rb-calib-dot {
@@ -1204,10 +1238,12 @@ a {
 }
 @media (max-width: 760px) {
   .rb-call[data-mode='prep'] { grid-template-columns: 1fr; gap: 14px; }
+  .rb-call__under { grid-template-columns: 1fr; margin-top: 0; }
+  .rb-call__look, .rb-call__checks { white-space: normal; flex-wrap: wrap; }
   .rb-call[data-mode='ring'],
   .rb-call[data-mode='calib'],
   .rb-call[data-mode='call'] { aspect-ratio: 4 / 5; }
-  .rb-ring__actions, .rb-ring__labels { gap: 120px; }
+  .rb-ring__actions { gap: 120px; }
   .rb-call__haru, .rb-call__me { border-radius: 18px; }
 }
 /* 1단계를 마친 뒤 하단 바의 체크 표시 — 누르는 버튼이 아님 */
@@ -1218,9 +1254,11 @@ a {
   letter-spacing: -0.02em; color: var(--rb-ink);
 }
 .rb-profile__title span { color: var(--rb-primary); }
-.rb-profile { margin: 0; border-top: 1.5px solid var(--rb-ink); }
+/* 8줄을 두 열로 — 한 화면(13인치 80%)에 다 들어오게. 좁은 화면에선 한 열 */
+.rb-profile { margin: 0; border-top: 1.5px solid var(--rb-ink); display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+@media (max-width: 900px) { .rb-profile { grid-template-columns: 1fr; } }
 .rb-profile__row {
-  display: grid; grid-template-columns: 180px 1fr; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 12px;
   border-bottom: 1px solid var(--rb-line); min-height: 60px;
 }
 .rb-profile__row dt { font-size: 14px; color: var(--rb-ink-soft); }
@@ -1230,7 +1268,7 @@ a {
   padding: 8px 10px; margin-left: -10px; font: inherit; font-size: 16px; color: var(--rb-ink);
   transition: border-color 0.15s ease, background-color 0.15s ease;
   /* 긴 대답도 다 보이게 글 길이만큼 커짐(지원 안 하는 브라우저는 드래그로 키움) */
-  display: block; resize: vertical; field-sizing: content;
+  display: block; resize: none; field-sizing: content;
 }
 .rb-profile__value:hover { background: var(--rb-surface-tint); }
 .rb-profile__value:focus { outline: none; border-color: var(--rb-primary); background: var(--rb-surface); }
@@ -1262,10 +1300,10 @@ a {
 .rb-prep3__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
 .rb-prep3__link { border: none; background: none; padding: 4px 0; cursor: pointer; font: inherit; font-size: 14px; color: var(--rb-ink-soft); }
 .rb-prep3__start {
-  border: none; border-radius: 14px; padding: 16px 28px; cursor: pointer; font: inherit; font-size: 17px; font-weight: 700;
-  background: #1c1f22; color: #fff; transition: background-color 0.15s ease;
+  border: none; border-radius: 16px; min-height: 52px; padding: 0 28px; cursor: pointer; font: inherit; font-size: 17px; font-weight: 700;
+  background: var(--rb-action); color: #fff; transition: background-color 0.15s ease;
 }
-.rb-prep3__start:hover:not(:disabled) { background: #000; }
+.rb-prep3__start:hover:not(:disabled) { background: var(--rb-action-hover); }
 .rb-prep3__start:disabled { background: var(--rb-surface-tint); color: var(--rb-ink-soft); box-shadow: inset 0 0 0 1px var(--rb-line-strong); cursor: not-allowed; }
 /* 다크 모드에서 검은 버튼이 어두운 카드에 묻히지 않게 초록으로 */
 :root[data-theme='dark'] .rb-prep3__start:not(:disabled) { background: var(--rb-primary); color: #10301e; }
@@ -1315,10 +1353,10 @@ a {
 }
 .rb-wait__go {
   position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); border: 0; border-radius: 999px; padding: 13px 26px;
-  background: #3b6b4c; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  background: var(--rb-action); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap;
   box-shadow: 0 6px 16px rgba(44, 84, 59, 0.25); transition: background-color 0.15s ease;
 }
-.rb-wait__go:hover:not(:disabled) { background: #2c543b; }
+.rb-wait__go:hover:not(:disabled) { background: var(--rb-action-hover); }
 /* 다음에 누를 버튼이 숨 쉬듯 은은하게 빛난다 — 하루가 말하지 않아도 순서가 보이게(동작 줄이기를 켰으면 멈춤) */
 .rb-wait__go[data-cue] { animation: rb-cue-green 2.4s ease-in-out infinite; }
 .rb-prep3__start[data-cue] { animation: rb-cue-green 2.4s ease-in-out infinite; }
@@ -1341,15 +1379,6 @@ a {
 }
 .rb-wait__ticket > header::before { left: -11px; }
 .rb-wait__ticket > header::after { right: -11px; }
-.rb-wait__calm {
-  margin: 6px 24px 0; padding: 12px 14px; border-radius: 12px; background: var(--rb-primary-tint);
-  color: var(--rb-ink); font-size: 15px; line-height: 1.7; word-break: keep-all;
-}
-.rb-wait__calm > span { display: block; text-wrap: pretty; }
-.rb-wait__pill {
-  display: inline-block; margin: 0 2px; padding: 1px 10px; border-radius: 999px; background: #fff; color: #4a5059;
-  border: 1px solid #e6e8eb; font-size: 13px; font-weight: 600; white-space: nowrap;
-}
 .rb-wait__go-wrap { display: inline-flex; align-items: center; gap: 12px; }
 .rb-wait__hint { font-size: 13px; color: var(--rb-ink-soft); }
 .rb-wait__check { display: flex; align-items: center; gap: 16px; }
@@ -1379,12 +1408,15 @@ html:has(.rb-call3) .rb-theme-toggle { display: none !important; }
 .rb-call3__door { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: opacity 0.45s ease-in; }
 .rb-call3__shade { position: absolute; inset: 0; z-index: 1; background: rgba(14, 16, 18, 0.62); transition: opacity 0.6s ease-out; }
 .rb-call3[data-beat='open'] .rb-call3__shade, .rb-call3[data-beat='enter'] .rb-call3__shade { opacity: 0; }
-.rb-call3[data-lit] .rb-call3__door { opacity: 0; }
-/* 문이 열리면 문틈에서 쏟아지는 빛이 화면을 덮는다 — 멀리 작게 보이는(흐린) 면접관은 보여 주지 않고, 면접실은 이 빛에서 이어서 나타난다 */
-.rb-call3__glow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(circle at 56% 48%, #fffdf8 0%, #fff6e8 55%, #f6ecdc 100%); }
-.rb-call3:not([data-lit]):is([data-beat='open'], [data-beat='enter']) .rb-call3__glow { animation: rb-door-glow 1.5s cubic-bezier(0.45, 0, 0.7, 0.3) 0.4s forwards; }
-@keyframes rb-door-glow { to { opacity: 1; } }
-.rb-call3__text { position: relative; z-index: 2; text-align: center; transition: opacity 0.5s ease; }
+.rb-call3[data-lit] .rb-call3__door, .rb-call3[data-beat='enter'] .rb-call3__door { opacity: 0; }
+/* 복도를 걷는 동안은 덮개·글 없이 영상만, 문 앞에 서면 걷는 영상을 치워 아래 문 영상의 첫 장면(같은 닫힌 문)이 보인다 */
+.rb-call3__walk { z-index: 0; }
+.rb-call3:not([data-beat='walk']) .rb-call3__walk { visibility: hidden; }
+/* 한 번에 하나만 읽게: 문 앞에 서면 하루 배웅 → 숨 고르기(아무 글 없음) → 노크와 함께 "들어갈 차례예요" */
+.rb-call3[data-beat='walk'] .rb-call3__shade, .rb-call3[data-beat='sendoff'] .rb-call3__shade { opacity: 0; }
+.rb-call3[data-beat='breath'] .rb-call3__shade { transition-duration: 1.2s; }
+.rb-call3:not([data-beat='knock']):not([data-beat='reply']) .rb-call3__text { opacity: 0; }
+.rb-call3__text { position: relative; z-index: 2; text-align: center; transition: opacity 0.6s ease; }
 .rb-call3__text h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
 /* 문 너머 소리 자막 — 화면 읽기 프로그램만 읽는다(보이면 몰입을 깸) */
 .rb-call3__cc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1397,16 +1429,37 @@ html:has(.rb-call3) .rb-theme-toggle { display: none !important; }
 .rb-call3[data-lit][data-beat='open'] .rb-call3__light { width: 44vw; opacity: 1; }
 /* 들어서면 빛이 사그라들고, 어두운 데서 면접실이 서서히 나타난다 */
 .rb-call3[data-lit][data-beat='enter'] .rb-call3__light { width: 44vw; opacity: 0; transition: opacity 0.45s ease-in; }
-.rb-call3[data-beat='open'] .rb-call3__text, .rb-call3[data-beat='open'] .rb-call3__haru,
-.rb-call3[data-beat='enter'] .rb-call3__text, .rb-call3[data-beat='enter'] .rb-call3__haru { opacity: 0; }
-.rb-call3__haru { position: absolute; left: 40px; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 14px; transition: opacity 0.5s ease; }
-.rb-call3__haru i { flex: none; width: 64px; height: 64px; border-radius: 50%; background: #e3defc url('/haru/haru.jpg') center 22% / 150% no-repeat; box-shadow: 0 0 0 3px #3b6b4c; }
-.rb-call3__haru p { margin: 0; max-width: 320px; background: #fff; color: #232826; border: 1px solid #d5ddd2; border-radius: 18px; padding: 12px 16px 14px; font-size: 15.5px; font-weight: 600; line-height: 1.5; letter-spacing: -0.01em; word-break: keep-all; }
-.rb-call3__haru small { display: table; font-size: 12px; font-weight: 700; color: #3b6b4c; background: #f1f5ef; padding: 2px 9px; border-radius: 999px; margin-bottom: 6px; letter-spacing: 0; }
-/* 면접실은 문 빛에서 이어지게 — 눈이 밝은 빛에 적응하듯 하얗게 시작해 제 밝기로 가라앉는다 */
-.rb-s3 { animation: rb-room-in 2s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes rb-room-in { from { filter: brightness(3.4) saturate(0.4); } }
+.rb-call3__haru { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+/* 하루 응원 메시지 — 휴대폰 알림처럼 위에서 내려와, 카드 안에서 점 세 개(쓰는 중)가 움직이다 글이 도착한다.
+   떠날 때는 흐려지며 위로 스르르 사라져 여운을 남긴다 */
+.rb-call3__note {
+  width: min(420px, calc(100vw - 48px)); display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: start; padding: 16px 20px 18px 16px; border-radius: 22px;
+  background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); color: #232826;
+  box-shadow: 0 18px 50px rgba(10, 14, 12, 0.28), 0 2px 6px rgba(10, 14, 12, 0.12);
+  opacity: 0; transform: translateY(-14px) scale(0.985); filter: blur(6px);
+  transition: opacity 1.2s ease-in-out, transform 1.3s ease-in-out, filter 1.2s ease-in-out;
+}
+.rb-call3[data-beat='walk'] .rb-call3__note { transform: translateY(-26px) scale(0.97); filter: blur(4px); transition: none; }
+.rb-call3[data-beat='sendoff'] .rb-call3__note { opacity: 1; transform: none; filter: none; transition: opacity 0.5s ease-out, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease-out; }
+.rb-call3__note > i { width: 52px; height: 52px; border-radius: 50%; background: #e3defc url('/haru/haru.jpg') center 22% / 150% no-repeat; }
+.rb-call3__from { display: flex; justify-content: space-between; margin: 0 0 3px; font-size: 13px; color: #5d6660; }
+.rb-call3__from b { color: #232826; font-size: 15px; }
+.rb-call3__body { display: grid; }
+.rb-call3__body > * { grid-area: 1 / 1; }
+.rb-call3__typing { display: flex; gap: 5px; align-items: center; height: 27px; transition: opacity 0.15s; }
+.rb-call3__typing i { width: 7px; height: 7px; border-radius: 50%; background: #9aa59e; animation: rb-typing 1s infinite ease-in-out; }
+.rb-call3__typing i:nth-child(2) { animation-delay: 0.15s; }
+.rb-call3__typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes rb-typing { 0%, 60%, 100% { transform: none; opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+.rb-call3__msg { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.5; letter-spacing: -0.01em; word-break: keep-all; opacity: 0; transform: translateY(4px); }
+.rb-call3[data-sent] .rb-call3__typing { opacity: 0; }
+.rb-call3[data-sent] .rb-call3__msg { opacity: 1; transform: none; transition: opacity 0.35s ease-out, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+/* 문이 열리면 눈을 감았다 뜨듯 어두워졌다가, 면접실이 어둠에서 밝아진다 */
+.rb-s3 { animation: rb-room-in 0.8s ease-out; }
+@keyframes rb-room-in { from { filter: brightness(0); } }
 @media (prefers-reduced-motion: reduce) {
+  .rb-s3, .rb-call3__typing i { animation: none !important; }
+  .rb-call3__note { transition: opacity 0.3s ease !important; transform: none !important; filter: none !important; }
   .rb-call3__light { transition: opacity 0.6s ease; }
   .rb-call3[data-lit][data-beat='open'] .rb-call3__light { width: 100vw; opacity: 0.35; }
   .rb-call3[data-lit][data-beat='enter'] .rb-call3__light { width: 100vw; opacity: 0; }
@@ -1433,7 +1486,8 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 /* 면접실 R5n — 창 테두리 없이 가장자리가 어둠으로 번져, 화면 속 사람이 아니라 책상 건너편에 앉은 거리로 보이게.
    큰 화면은 너비 74%, 낮은 화면은 아래 버튼 줄이 밀리지 않게 높이에 맞춘다 */
 .rb-s3__win {
-  width: min(74vw, calc((100dvh - 250px) * 16 / 9)); aspect-ratio: 16 / 9;
+  /* 위아래 여백(112)·안내 한 줄·조작 줄·넘어가기 글자까지 한 화면에 — 모자라면 스크롤바가 생겨 시선을 뺏는다 */
+  width: min(74vw, calc((100dvh - 290px) * 16 / 9)); aspect-ratio: 16 / 9;
   background: #2a2e31 url('/interviewer/clips/poster.jpg') center / cover no-repeat;
   position: relative; overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(180deg, transparent 0, #000 10%, #000 84%, transparent 100%);
@@ -1444,6 +1498,7 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 .rb-s3__look { display: block; min-height: 43px; text-align: center; opacity: 0; transition: opacity 0.4s ease; }
 .rb-s3__look[data-on] { opacity: 1; }
 .rb-s3__look p { margin: 0; font-size: 20px; font-weight: 700; color: #f3f6f8; letter-spacing: -0.01em; }
+.rb-s3__look p span { font-size: 16px; font-weight: 500; color: #cfd5db; }
 .rb-s3__look b { display: block; width: 200px; height: 3px; margin: 10px auto 0; border-radius: 2px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
 .rb-s3__look i { display: block; height: 100%; width: 0; background: #34d27b; border-radius: 2px; }
 .rb-s3__look[data-on] i { animation: rbLookFill 5s linear forwards; }
@@ -1466,7 +1521,7 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
   border-radius: 999px; padding: 10px 12px 10px 24px; white-space: nowrap;
 }
 .rb-s3__bars { display: flex; gap: 4px; align-items: center; height: 24px; }
-.rb-s3__bars i { width: 4px; height: 100%; border-radius: 4px; background: #0e7c74; animation: rbWave 1.2s ease-in-out infinite; }
+.rb-s3__bars i { width: 4px; height: 100%; border-radius: 4px; background: var(--rb-action); animation: rbWave 1.2s ease-in-out infinite; }
 .rb-s3__bars i:nth-child(1) { height: 30%; animation-delay: -0.2s; }
 .rb-s3__bars i:nth-child(2) { height: 70%; animation-delay: -0.5s; }
 .rb-s3__bars i:nth-child(3) { height: 100%; animation-delay: -0.1s; }
@@ -1476,12 +1531,12 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 .rb-s3__st { font-size: 15px; font-weight: 600; min-width: 90px; color: #15181c; }
 .rb-s3__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; cursor: pointer;
-  border-radius: 999px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 600;
-  background: #0e7c74; color: #fff; transition: background-color 0.15s ease;
+  border-radius: 999px; padding: 10px 20px; font: inherit; font-size: 15px; font-weight: 700;
+  background: var(--rb-action); color: #fff; transition: background-color 0.15s ease;
 }
 .rb-s3__btn[data-ghost] { background: #fff; color: #4a5059; border: 1px solid #e6e8eb; }
-.rb-s3__btn[data-dark] { background: #15181c; color: #fff; }
-.rb-s3__btn[data-dark]:hover:not(:disabled) { background: #000; }
+.rb-s3__btn[data-dark] { background: var(--rb-action); color: #fff; }
+.rb-s3__btn[data-dark]:hover:not(:disabled) { background: var(--rb-action-hover); }
 .rb-s3__btn:disabled { background: #e6e8eb; color: #5c626b; cursor: default; border-color: transparent; }
 .rb-s3__skip { border: none; background: none; cursor: pointer; font: inherit; font-size: 13px; color: #aab1b8; text-decoration: underline; text-underline-offset: 3px; }
 .rb-s3__end {
@@ -1491,7 +1546,7 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 .rb-s3__endl { display: flex; gap: 16px; align-items: center; }
 .rb-s3__endl b { display: block; font-size: 17px; }
 .rb-s3__endl span { font-size: 14px; color: #5c626b; }
-.rb-s3__ok { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #0e7c74; display: grid; place-items: center; }
+.rb-s3__ok { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--rb-action); display: grid; place-items: center; }
 .rb-s3 .rb-s3__end .rb-s3__btn { padding: 14px 24px; font-size: 15px; border-radius: 12px; }
 @media (max-width: 760px) {
   .rb-s3__win, .rb-s3__end { width: 100%; }
@@ -1540,25 +1595,8 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 /* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글 */
 .rb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 /* 2단계 대기실 "하루와 통화하기" — 동그란 초록 전화 버튼 + 아래 작은 글씨(통화 화면 빨간 끊기 버튼과 짝) */
-.rb-call__dial {
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
-  border: none; background: none; padding: 4px; cursor: pointer; font: inherit;
-}
-.rb-call__dial-btn {
-  width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
-  background: #30c25f; color: #fff; box-shadow: 0 8px 24px rgba(48, 194, 95, 0.35);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-.rb-call__dial:hover:not(:disabled) .rb-call__dial-btn { transform: scale(1.06); box-shadow: 0 10px 28px rgba(48, 194, 95, 0.45); }
-.rb-call__dial:focus-visible { outline: none; }
-.rb-call__dial:focus-visible .rb-call__dial-btn { outline: 3px solid var(--rb-primary); outline-offset: 4px; }
-.rb-call__dial-label { font-size: 15px; font-weight: 600; color: var(--rb-ink); }
-.rb-call__dial:disabled { cursor: not-allowed; }
-.rb-call__dial:disabled .rb-call__dial-btn { background: var(--rb-line-strong); box-shadow: none; }
-.rb-call__dial:disabled .rb-call__dial-label { color: var(--rb-ink-faint); }
-@media (prefers-reduced-motion: reduce) {
-  .rb-call__dial-btn { transition: none; }
-}
+/* 대기실 두 칸 아래 한 줄 — 두 칸과 같은 폭, 양 끝 정렬 */
+.rb-call__startbar { width: 100%; max-width: var(--rb-prep-w); margin: 0 auto; display: flex; justify-content: flex-end; }
 /* 2단계 정확도 기록(?debug=1) 안내 — 화면 왼쪽 아래에 작게, 통화 화면 위에 떠 있게 */
 .rb-debugrec {
   position: fixed; left: 12px; bottom: 12px; z-index: 50; max-width: 320px;
@@ -1577,9 +1615,9 @@ html:has(.rb-s3) .rb-theme-toggle { display: none !important; } /* 버튼의 인
 }
 @keyframes rbPlantSway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 .rb-week { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.rb-week li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--rb-ink-faint); }
+.rb-week li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--rb-ink-soft); }
 .rb-week li i {
-  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 16px;
   background: var(--rb-bg); border: 1px dashed var(--rb-line-strong);
 }
 .rb-week li[data-visited] i { background: var(--rb-primary-tint); border: 1px solid var(--rb-primary); }

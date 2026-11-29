@@ -40,13 +40,20 @@ export async function speak(text: string): Promise<void> {
 }
 
 /** 소리 하나를 끝까지 틀고, 끝까지 들렸으면 true(중간에 멈췄거나 못 틀었으면 false) */
-function play(url: string) {
+function play(url: string, retry = true): Promise<boolean> {
   const a = (audio = new Audio(url));
   return new Promise<boolean>((resolve) => {
+    // 같은 파일을 처음 받는 도중 앞선 재생이 끊기면 받기가 같이 취소돼 못 틀 수 있다(개발 모드에서 첫 하루 말) — 한 번만 다시
+    let failed = false;
+    const fail = () => {
+      if (failed) return;
+      failed = true;
+      resolve(retry && audio === a ? play(url, false) : false);
+    };
     // 끝까지 가면 pause가 ended보다 먼저 와서 둘 다 같게 본다. stopSpeak로 멈췄으면 audio가 바뀌어 있다
     a.onended = a.onpause = () => resolve(audio === a);
-    a.onerror = () => resolve(false);
-    a.play().catch(() => resolve(false));
+    a.onerror = fail;
+    a.play().catch((e: DOMException) => (e.name === 'AbortError' ? resolve(false) : fail()));
   });
 }
 

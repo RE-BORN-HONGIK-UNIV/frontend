@@ -4,6 +4,7 @@ import { useCalibrate } from './queries';
 import { useMicLevel } from './useMicLevel';
 import type { CalibrationResult } from '@/lib/api/types';
 import { listen } from '@/features/haru/speech';
+import { isDemo, typeOut } from '@/features/demo/demo';
 
 // TODO(추후): 지금은 1단계 화면 켤 때마다 매번 새로 녹음하게 되어 있음.
 // 나중엔 유저별로 최근 캘리브레이션 결과를 DB에 저장해두고
@@ -125,7 +126,15 @@ export function CalibrationStep({ onReady, onComplete }: CalibrationStepProps) {
   const earRef = useRef<{ stop(): void } | null>(null);
   const voiceHeardRef = useRef(false);
   const calibrate = useCalibrate();
-  const level = useMicLevel(stream);
+  const micLevel = useMicLevel(stream);
+  // 촬영 모드는 가짜 마이크라 소리 크기가 없다 — 조용히 할 땐 0, 따라 읽는 동안은 말소리처럼 오르내리게
+  const [demoLevel, setDemoLevel] = useState(0);
+  useEffect(() => {
+    if (!isDemo() || phase !== 'read') return setDemoLevel(0);
+    const id = setInterval(() => setDemoLevel(0.25 + Math.random() * 0.65), 140);
+    return () => clearInterval(id);
+  }, [phase]);
+  const level = isDemo() ? demoLevel : micLevel;
 
   const cleanupStream = () => {
     setStream((s) => {
@@ -218,7 +227,8 @@ export function CalibrationStep({ onReady, onComplete }: CalibrationStepProps) {
         setSecondsLeft(TOTAL_SEC - elapsed);
         if (elapsed === SILENCE_SEC) {
           setPhase('read');
-          earRef.current = listen(setHeard);
+          // 촬영 모드: 문장을 읽은 것처럼 글자가 차례로 들린다
+          earRef.current = isDemo() ? typeOut(READ_SCRIPT, setHeard) : listen(setHeard);
         }
         if (elapsed >= TOTAL_SEC) {
           // 받아쓰기로 확인되지 않았어도 목소리가 들렸으면 통과, 아무 소리도 없었으면 다시

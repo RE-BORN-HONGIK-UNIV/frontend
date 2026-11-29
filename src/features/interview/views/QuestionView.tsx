@@ -16,6 +16,8 @@ import { buildStage3Marks } from '@/features/report/stage3Marks';
 import { InterviewerVideo } from '@/features/interview/InterviewerVideo';
 import { lipsyncClip, type Clip } from '@/features/interview/interviewerClips';
 import { failStage3Voice, saveStage3Face, saveStage3Voice, skipStage3Voice, startStage3Details } from '@/features/report/stageDetails';
+import { DEMO_ANSWERS, DEMO_QUESTIONS, isDemo } from '@/features/demo/demo';
+import { demoPress } from '@/features/demo/autopilot';
 
 /**
  * greeting: 면접관 첫인사 중 — 이 동안 "면접관을 바라봐 주세요"를 띄우고 시선 기준을 잰다
@@ -230,6 +232,8 @@ export function QuestionView({
     }
 
     const isFollowUp = next.sub > 0;
+    // 촬영 모드: 대본 질문 차례대로(첫 질문 뒤 n번째)
+    if (isDemo()) return ask(DEMO_QUESTIONS[askedRef.current.length - 1], isFollowUp ? 'follow_up' : 'main');
     try {
       const { question: q } = await getNextQuestion(
         tier,
@@ -316,6 +320,26 @@ export function QuestionView({
     a.play().catch(() => setPhase('waiting'));
   };
 
+  // 면접 중 얼굴이 2초 넘게 안 잡히면 알림(2단계와 같은 방식 — 내 얼굴을 안 보여 주므로 스스로 알 방법이 이것뿐)
+  const [faceLost, setFaceLost] = useState(false);
+  const watchingFace = face.phase === 'recording' && phase !== 'finished';
+  useEffect(() => {
+    if (!watchingFace || face.faceDetected) {
+      setFaceLost(false);
+      return;
+    }
+    const id = setTimeout(() => setFaceLost(true), 2000);
+    return () => clearTimeout(id);
+  }, [watchingFace, face.faceDetected]);
+
+  // 촬영 모드: 대답하는 척 잠깐 기다렸다가 "다 말했어요"를 저절로(대답 글은 대본으로 들어간다)
+  useEffect(() => {
+    if (!isDemo() || phase !== 'answering') return;
+    const t = setTimeout(() => demoPress(/대답 마치기$/) || void handleDoneSpeaking(), 4500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 대답 차례가 될 때만
+  }, [phase]);
+
   const handleDoneSpeaking = async () => {
     blobRef.current = await stop();
     playAck();
@@ -341,7 +365,7 @@ export function QuestionView({
     setPhase('reviewing');
 
     const blob = blobRef.current;
-    let answer = text.trim();
+    let answer = isDemo() ? DEMO_ANSWERS[askedRef.current.length - 1] : text.trim();
     // 대답 녹음은 저장하지 않는다(목소리 분석은 면접이 끝난 뒤 이어 녹음한 파일로). 받아쓴 글이 없을 때만 서버 받아쓰기
     if (blob && !answer) {
       console.info('[받아쓰기] 실시간 받아쓰기 글이 없어 서버 받아쓰기로', { supported: live.supported });
@@ -375,6 +399,7 @@ export function QuestionView({
   const finishAnalysis = async () => {
     void face.finish();
     const rec = await voiceRec.finish();
+    if (isDemo()) return; // 촬영 모드: 리포트는 미리 만든 값
     if (!rec) return skipStage3Voice();
     const questions = transcriptRef.current.map((t) => t.question);
     const log = answerLogRef.current;
@@ -443,9 +468,18 @@ export function QuestionView({
 
       {/* 시선 기준을 재는 동안만 보인다 — 글을 읽은 눈이 바로 아래 면접관 얼굴로 가게 사진 위에 둔다(버튼 줄에 두면 아래를 보게 됨).
           선은 재는 시간 동안 차오르고, 사진 가장자리는 어두워져 눈이 얼굴로 모인다 */}
-      <div className="rb-s3__look" data-on={face.phase === 'calibrating' || undefined} aria-live="polite">
-        {face.phase === 'calibrating' && <p>면접관의 눈을 편하게 바라봐 주세요</p>}
-        <b aria-hidden>
+      {/* 같은 자리에 얼굴이 벗어났을 때 알림도 띄운다(자리를 늘 차지해서 화면이 밀리지 않음) */}
+      <div className="rb-s3__look" data-on={face.phase === 'calibrating' || faceLost || undefined} aria-live="polite">
+        {face.phase === 'calibrating' ? (
+          <p>면접관의 눈을 편하게 바라봐 주세요</p>
+        ) : (
+          faceLost && (
+            <p>
+              얼굴이 카메라에서 벗어났어요 <span>· 카메라 쪽으로 살짝 와 주세요</span>
+            </p>
+          )
+        )}
+        <b aria-hidden style={face.phase === 'calibrating' ? undefined : { visibility: 'hidden' }}>
           <i style={{ animationDuration: `${face.calibrationSec}s` }} />
         </b>
       </div>

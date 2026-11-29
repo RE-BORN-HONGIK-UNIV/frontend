@@ -185,12 +185,20 @@ export function HaruChat({ talk: t, doneBar }: { talk: Talk; doneBar?: DoneBar }
   return (
     <div className="rb-haru-talk">
       {/* 왼쪽: 하루 칸 */}
-      <aside className="rb-haru-talk__haru">
-        <HaruAvatar phase={t.phase} style={{ width: '100%', aspectRatio: '1 / 1', borderRadius: '50%' }} />
+      {/* 상태 테두리는 index.css(data-phase) — 두께는 하나, 상태마다 색·움직임만 다르게 */}
+      <aside className="rb-haru-talk__haru" data-phase={t.phase}>
+        <HaruAvatar phase={t.phase} style={{ width: '100%', aspectRatio: '1 / 1', borderRadius: '50%', boxShadow: undefined }} />
         <div className="rb-haru-talk__who">
           <strong style={{ fontSize: 22, color: 'var(--rb-ink)' }}>하루</strong>
           <span aria-live="polite" style={{ fontSize: 15, color: 'var(--rb-ink-soft)' }}>
             {STATUS[t.phase]}
+            {t.phase === 'think' && (
+              <span className="rb-haru-talk__dots" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
           </span>
         </div>
       </aside>

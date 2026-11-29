@@ -21,6 +21,7 @@ import { saveStageAnswers } from '@/features/haru/store';
 import { useAnswerRecorder } from '@/features/haru/useAnswerRecorder';
 import { useHaruTalk } from '@/features/haru/useHaruTalk';
 import { ShieldIcon } from '@/components/ShieldIcon';
+import { isDemo } from '@/features/demo/demo';
 
 const MAXW = 720;
 /** 하루와 대화하는 동안은 경량 웹처럼 하루 칸 + 대화 칸 두 칸이라 더 넓게 */
@@ -81,6 +82,7 @@ export default function VoiceStage() {
   };
 
   const handleTalkFinished = (rec: TalkRecording) => {
+    if (isDemo()) return; // 촬영 모드: 목소리 분석은 리포트의 미리 만든 값으로 보여 준다
     if (!rec) return setNoAudio(true);
     lastRecRef.current = { file: rec.file, turnStarts: rec.turnStarts };
     analyze.mutate({ file: rec.file, calibration, turnStarts: rec.turnStarts });
@@ -121,7 +123,7 @@ export default function VoiceStage() {
   };
 
   return (
-    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 60 }}>
+    <Box style={{ minHeight: '100dvh', background: 'var(--rb-bg)', paddingBottom: 24 }}>
       <StageHeader current={1} />
 
       <Box style={{ maxWidth: started ? TALK_MAXW : MAXW, margin: '0 auto', padding: '40px 16px 0' }}>

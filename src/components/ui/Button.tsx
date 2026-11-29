@@ -24,9 +24,9 @@ interface ButtonProps {
 }
 
 const SIZE_PADDING: Record<string, string> = {
-  xs: '6px 14px', sm: '9px 18px', md: '11px 22px', lg: '14px 28px', 'compact-xs': '3px 8px',
+  xs: '6px 14px', sm: '9px 18px', md: '11px 22px', lg: '0 28px', 'compact-xs': '3px 8px',
 };
-const SIZE_FONT: Record<string, number> = { xs: 12, sm: 13, md: 14, lg: 16, 'compact-xs': 11 };
+const SIZE_FONT: Record<string, number> = { xs: 12, sm: 13, md: 14, lg: 17, 'compact-xs': 11 };
 
 export function Button({
   component = 'button', type = 'button', color = 'brand', variant = 'filled', radius = 'md',
@@ -63,7 +63,9 @@ export function Button({
         marginBottom: mb,
         padding: SIZE_PADDING[size],
         fontSize: SIZE_FONT[size],
-        fontWeight: 600,
+        // lg = 화면의 주 버튼(다음 행동 하나) — 3단계 대기실 버튼과 같은 높이·굵기
+        minHeight: size === 'lg' ? 52 : undefined,
+        fontWeight: size === 'lg' ? 700 : 600,
         borderRadius: RADIUS[radius] ?? RADIUS.md,
         cursor: disabled || loading ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.5 : 1,
