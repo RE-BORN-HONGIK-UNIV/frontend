@@ -28,12 +28,12 @@ const RULES: Rule[] = [
   { find: () => button(/2단계 영상 통화로/), wait: 3500 },
   { find: () => button(/^통화 시작하기$/), wait: 3000 },
   { find: () => button(/^준비됐어요$/), wait: window.location.pathname === '/interview' ? 8000 : 5000 }, // 3단계 대기실 / 2단계 표정 맞추기 안내
-  { find: () => button(/^응답$/), wait: 5000 },
+  { find: () => button(/^응답$/), wait: 3300 }, // 벨(2.4초마다)이 두 번 울리고 받는다
   { find: () => (pageHas('하루와 이야기를 마쳤어요') ? button(/^통화 끝내기$/) : null), wait: 2500 },
   // 이해 카드: '해 보고 싶은 일' 칸에 한 줄 덧붙여 쓰고(내가 고칠 수 있다는 장면, 3단계 마지막 질문의 스콘 이야기로 이어짐) 넘어간다
   { find: () => (cardEdited ? null : profileField('해 보고 싶은 일')), wait: 3000, act: (el) => void typeInto(el as HTMLTextAreaElement, CARD_ADD) },
   { find: () => (cardEdited ? button(/3단계 실전 면접으로/) : null), wait: 3500 },
-  { find: () => button(/^리포트 보기/), wait: 11000 }, // 끝인사(약 7초)가 끝까지 나온 뒤에
+  { find: () => button(/^리포트 보기/), wait: 8000 }, // 끝인사(약 7초)가 끝난 뒤에
 ];
 
 let started = false;
@@ -143,6 +143,15 @@ let cardEdited = false;
 
 /** 첫 화면: 리포트·마이페이지처럼 화면 반쯤씩 내려가며 머물다가, 마무리 구역의 "가입 없이 바로 시작하기"를 누른다 */
 async function landing() {
+  // 녹화용 크롬 창이 뜨는 사이에 로고 쓰는 효과가 지나가 버려서, 화면이 자리 잡은 뒤 한 번 더 처음부터
+  while (!document.querySelector('.rb-logo-anim img')) await sleep(200);
+  await sleep(1500);
+  document.querySelectorAll('.rb-logo-anim img').forEach((img) =>
+    img.getAnimations().forEach((a) => {
+      a.currentTime = 0;
+      a.play();
+    }),
+  );
   await sleep(3000);
   const start = document.getElementById('start');
   if (!start) return;
@@ -200,16 +209,17 @@ function glide(to: number, dur = 1400) {
 
 /** 리포트: 섹션마다 천천히 내려가서 읽을 만큼 멈추고, 다 보면 마이페이지로 넘어가 한 번 훑는다 */
 async function scrollReport(report: HTMLElement) {
-  await sleep(3000);
-  for (const sec of report.querySelectorAll<HTMLElement>('section')) {
-    await glide(sec.getBoundingClientRect().top + window.scrollY - 24);
-    await sleep(Math.min(readMs(sec), 9000));
-  }
   await sleep(1500);
+  const atBottom = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+  for (const sec of report.querySelectorAll<HTMLElement>('section')) {
+    if (atBottom()) break; // 맨 아래에 닿았으면 남은 섹션은 이미 보이니 더 머물지 않고 바로 마이페이지로
+    await glide(sec.getBoundingClientRect().top + window.scrollY - 24);
+    await sleep(atBottom() ? 1500 : Math.min(readMs(sec) * 0.6, 5000)); // 맨 아래는 짧게 보고 바로 다음 행동
+  }
   seedDemoProgress();
   // 맨 위로 올라가 머리줄 "마이페이지"를 눌러 넘어간다
-  await glide(0, 1800);
-  await sleep(800);
+  await glide(0, 1200);
+  await sleep(300);
   const my = [...document.querySelectorAll<HTMLElement>('a[href="/dashboard"]')].find((a) => a.textContent?.trim() === '마이페이지');
   if (my) await clickWithCursor(my);
   await sleep(4000);

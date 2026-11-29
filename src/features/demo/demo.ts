@@ -118,7 +118,7 @@ export function typeOut(text: string, onText: (t: string) => void) {
     n += 1;
     onText(text.slice(0, n));
     if (n >= text.length) clearInterval(id);
-  }, 110);
+  }, 75);
   return { stop: () => clearInterval(id) };
 }
 

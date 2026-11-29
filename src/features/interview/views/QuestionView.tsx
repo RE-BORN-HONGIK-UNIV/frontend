@@ -335,7 +335,7 @@ export function QuestionView({
   // 촬영 모드: 대답하는 척 잠깐 기다렸다가 "다 말했어요"를 저절로(대답 글은 대본으로 들어간다)
   useEffect(() => {
     if (!isDemo() || phase !== 'answering') return;
-    const t = setTimeout(() => demoPress(/대답 마치기$/) || void handleDoneSpeaking(), 4500);
+    const t = setTimeout(() => demoPress(/대답 마치기$/) || void handleDoneSpeaking(), 3000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 대답 차례가 될 때만
   }, [phase]);

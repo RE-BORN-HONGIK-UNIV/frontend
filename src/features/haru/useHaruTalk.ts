@@ -155,7 +155,7 @@ export function useHaruTalk(questions: HaruQuestion[], onDone: (answers: HaruAns
       return () => clearTimeout(t);
     }
     if (phase === 'listen' && live === demo.answer) {
-      const t = setTimeout(() => demoPress(/대답 마치기$/) || void finish(), 1800);
+      const t = setTimeout(() => demoPress(/대답 마치기$/) || void finish(), 1000);
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 단계·찍힌 글자가 바뀔 때만
